@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="preload" href="/assets/fonts/plex-sans-400.woff2?v=24828974" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/plex-sans-600.woff2?v=90d9c226" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=b541cdcf">
+<link rel="stylesheet" href="/assets/site.css?v=0a2047db">
 <title>EPC estimates for buildings without a certificate | OKRA</title>
 <meta name="description" content="OKRA estimates the energy performance of buildings without an energy performance certificate (EPC), from open data. Ten countries. Estimates, not certificates.">
 <meta name="robots" content="noindex,nofollow">
@@ -31,7 +31,7 @@
 <meta name="twitter:image" content="https://www.okra.green/olomouc-estimated-energy-class.png">
 <meta name="twitter:image:alt" content="Map of central Olomouc: buildings coloured by their most likely energy class, from green for A to red for G. Below it the words: Energy performance estimates for buildings without a certificate. Modelled estimates, not certificates.">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.okra.green/#website","url":"https://www.okra.green/","name":"OKRA","alternateName":"okra.green","inLanguage":"en-GB","publisher":{"@id":"https://www.okra.green/#organization"}},{"@type":"WebPage","@id":"https://www.okra.green/#webpage","url":"https://www.okra.green/","name":"EPC estimates for buildings without a certificate","isPartOf":{"@id":"https://www.okra.green/#website"},"about":{"@id":"https://www.okra.green/#organization"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://www.okra.green/olomouc-estimated-energy-class.png","width":1200,"height":630},"inLanguage":"en-GB"},{"@type":"Organization","@id":"https://www.okra.green/#organization","name":"OKRA","url":"https://www.okra.green/","logo":"https://www.okra.green/okra-logo.png","description":"OKRA estimates the energy performance of buildings that have no energy performance certificate (EPC), from open data. The results are modelled estimates, not certificates.","contactPoint":[{"@type":"ContactPoint","name":"Maxim Oweyssi","email":"maxim.oweyssi@okra.green"},{"@type":"ContactPoint","name":"Jakub Červenka","email":"jakub.cervenka@okra.green"}],"areaServed":[{"@type":"Country","name":"Czechia"},{"@type":"Country","name":"Croatia"},{"@type":"Country","name":"Hungary"},{"@type":"Country","name":"Serbia"},{"@type":"Country","name":"Montenegro"},{"@type":"Country","name":"Albania"},{"@type":"Country","name":"Moldova"},{"@type":"Country","name":"Romania"},{"@type":"Country","name":"Bulgaria"},{"@type":"Country","name":"Uzbekistan"}],"member":[{"@type":"Organization","name":"Leith Research","legalName":"Leith Research Limited","url":"https://www.leithresearch.org/","sameAs":"https://find-and-update.company-information.service.gov.uk/company/SC818800","identifier":{"@type":"PropertyValue","propertyID":"Company number (Scotland)","value":"SC818800"},"address":{"@type":"PostalAddress","streetAddress":"132/5 Easter Road","addressLocality":"Edinburgh","postalCode":"EH7 5RJ","addressCountry":"GB"}},{"@type":"Organization","name":"Alternative Pathways Lab","legalName":"Alternative Pathways Lab, s.r.o.","url":"https://apl.earth/","sameAs":"https://ares.gov.cz/ekonomicke-subjekty?ico=23605847","identifier":{"@type":"PropertyValue","propertyID":"IČO","value":"23605847"},"address":{"@type":"PostalAddress","streetAddress":"Na Petynce 142/136, Břevnov","addressLocality":"Praha 6","postalCode":"169 00","addressCountry":"CZ"}},{"@type":"Person","name":"Maxim Oweyssi","description":"Physicist by training who has developed building-stock models for the Czech Ministry of Finance.","email":"maxim.oweyssi@okra.green","image":"https://www.okra.green/img/team/maxim.jpg?v=3e280f65"},{"@type":"Person","name":"Jakub Červenka","description":"Economist who develops energy, climate and emerging risk models for banks and supervisors worldwide.","email":"jakub.cervenka@okra.green","image":"https://www.okra.green/img/team/jakub.jpg?v=e31f2dca"}]}]}</script>
-<script type="module" src="/assets/okra.js?v=e384014a"></script>
+<script type="module" src="/assets/okra.js?v=d01f528c"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -227,13 +227,13 @@
   <section id="method">
     <div class="say">
       <h2>Converting certificates between countries</h2>
-      <p>A certificate cannot simply be copied across a border. It records a result under one country's rules. Houses with the same value there can score far apart under another country's rules, and no single factor converts one into the other. OKRA's method, contour sampling, restates a certificate under the other rules as a range of likely values, and says how wide <span class="nb">that range is.</span></p>
+      <p>A certificate cannot simply be copied across a border. It records one value under one country's rules, and many different houses can have that value. Under another country's rules the same houses can score far apart, so no single factor converts one into the other. OKRA's method, contour sampling, restates a certificate under the other rules as a range of likely values, and says how wide <span class="nb">that range is.</span></p>
     </div>
 <figure class="rules" id="rules">
   <div class="live">
-    <p class="fig-title">Country A: one value for all houses</p>
-    <p class="turn"><button type="button" data-rules aria-pressed="true">Country A</button><button type="button" data-rules aria-pressed="false">Country B</button><button type="button" data-rules aria-pressed="false">Country C</button><button type="button" class="pause">Pause</button></p>
-    <canvas role="img" aria-label="Illustration: fourteen houses on a field of contour lines. Under Country A's rules they lie on one line and share one value. Under the rules of Country B and Country C the lines run differently, and the same houses get a range of values."></canvas>
+    <p class="fig-title">A certificate gives one value</p>
+    <p class="turn"><button type="button" data-rules aria-pressed="true">One value</button><button type="button" data-rules aria-pressed="false">Its contour</button><button type="button" data-rules aria-pressed="false">The range</button><button type="button" class="pause">Pause</button></p>
+    <canvas role="img" aria-label="Illustration in three steps. A certificate is one point on a scale of energy use. The point opens into a contour line with fourteen houses on it, all of which would get that value. Under another country's rules the lines run differently, and the same houses spread over a range."></canvas>
     <p class="ends">more energy</p>
   </div>
   <div class="two still">
@@ -250,7 +250,7 @@
       <p class="ends">more energy</p>
     </div>
   </div>
-  <figcaption class="live"><b>Illustration,</b> not real values. Each dot is a house, and houses on one line get the same value. The houses stay the same; only the rules change, and with them the lines. The bar shows how far the values spread.</figcaption>
+  <figcaption class="live"><b>Illustration,</b> not real values. The certificate is one point. The gold line stands for all the houses that would get that value, and each dot on it is one of them. Another country's rules draw the lines differently, so the same houses get different values. The bar shows their range.</figcaption>
   <figcaption class="still"><b>Illustration,</b> not real values. Each dot is a house, and houses on one line get the same value. Houses 1, 2 and 3 are the same in both drawings. On the right they lie on three different lines, so they get three values.</figcaption>
 </figure>
   </section>
