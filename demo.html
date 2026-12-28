@@ -12,16 +12,16 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="preload" href="/assets/fonts/plex-sans-400.woff2?v=24828974" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/plex-sans-600.woff2?v=90d9c226" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=021862a9">
+<link rel="stylesheet" href="/assets/site.css?v=1e1ec1e4">
 <title>Olomouc: estimated energy class, building by building | OKRA</title>
-<meta name="description" content="Map of Olomouc, Czechia: about 11,600 buildings coloured by their most likely energy class, from A to G. Modelled estimates, not certificates.">
+<meta name="description" content="Map of Olomouc, Czechia: about 13,000 buildings coloured by the energy class of their middle estimate, from A to G. Modelled estimates, not certificates.">
 <meta name="robots" content="noindex,nofollow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OKRA">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://www.okra.green/demo">
 <meta property="og:title" content="Olomouc: estimated energy class, building by building">
-<meta property="og:description" content="Map of Olomouc, Czechia: about 11,600 buildings coloured by their most likely energy class, from A to G. Modelled estimates, not certificates.">
+<meta property="og:description" content="Map of Olomouc, Czechia: about 13,000 buildings coloured by the energy class of their middle estimate, from A to G. Modelled estimates, not certificates.">
 <meta property="og:image" content="https://www.okra.green/olomouc-estimated-energy-class.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -30,8 +30,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://www.okra.green/olomouc-estimated-energy-class.png">
 <meta name="twitter:image:alt" content="Map of central Olomouc: buildings coloured by their most likely energy class, from green for A to red for G. Below it the words: Energy performance estimates for buildings without a certificate. Modelled estimates, not certificates.">
-<link rel="preload" href="/data/olomouc.bin?v=51ec4f7c" as="fetch" crossorigin>
-<script type="module" src="/assets/map.js?v=57bd7135"></script>
+<link rel="preload" href="/data/olomouc.bin?v=9aaac5de" as="fetch" crossorigin>
+<script type="module" src="/assets/map.js?v=0752fee6"></script>
 </head>
 <body class="mappage">
 <a class="skip" href="#main">Skip to content</a>
@@ -43,14 +43,14 @@
 <main id="main" tabindex="-1">
   <div class="head map-head">
     <h1 class="map-title">Olomouc: estimated energy class, building by building</h1>
-    <div><p>The colour shows each building's most likely class on the A to G scale of energy performance certificates. Grey buildings are outside the model's scope and have no estimate. These are modelled estimates, not certificates.</p></div>
+    <div><p>The colour shows the class of each building's middle estimate on the A to G scale of energy performance certificates. Light blue buildings are probably not heated. These are modelled estimates, not certificates.</p></div>
   </div>
 <figure class="olo">
-  <p class="scale" id="scale"><span>Most likely energy class</span><span class="run"><i class="kA">A</i><i class="kB">B</i><i class="kC">C</i><i class="kD">D</i><i class="kE">E</i><i class="kF">F</i><i class="kG">G</i></span><span class="run"><span>A is best</span><i class="kX"></i><span>outside the model's scope</span></span></p>
+  <p class="scale" id="scale"><span>Energy class of the middle estimate</span><span class="run"><i class="kA">A</i><i class="kB">B</i><i class="kC">C</i><i class="kD">D</i><i class="kE">E</i><i class="kF">F</i><i class="kG">G</i></span><span class="run"><span>A is best</span><i class="kX" style="background:#c5dbea"></i><span>probably not heated</span><i class="kX" style="background:#8f7cc0"></i><span>hall</span></span></p>
   <div class="mapwrap bleed">
-<canvas id="map" tabindex="0" role="img" aria-label="Map of Olomouc's buildings, coloured by most likely energy class. Modelled estimates."></canvas>
-<noscript><img class="map-still" src="/img/olomouc-centre.svg?v=cb54b4dc" width="1080" height="600" loading="lazy" alt="Map of the centre of Olomouc, each building coloured by its most likely energy class, from A in dark green to G in red. Modelled estimates, not certificates."></noscript>
-<img class="paper" src="/img/olomouc-centre.svg?v=cb54b4dc" width="1080" height="600" loading="lazy" alt="">
+<canvas id="map" tabindex="0" role="img" aria-label="Map of Olomouc's buildings, coloured by the energy class of the middle estimate. Modelled estimates."></canvas>
+<noscript><img class="map-still" src="/img/olomouc-centre.svg?v=fb4e202f" width="1080" height="600" loading="lazy" alt="Map of the centre of Olomouc, each building coloured by the energy class of its middle estimate, from A in dark green to G in red. Modelled estimates, not certificates."></noscript>
+<img class="paper" src="/img/olomouc-centre.svg?v=fb4e202f" width="1080" height="600" loading="lazy" alt="">
 <p class="map-note">Loading the map.</p>
 <span class="map-cross" aria-hidden="true"></span>
 <p class="map-box map-hint" aria-hidden="true"></p>
@@ -70,23 +70,23 @@
     <p class="olo-do"><button type="button" class="map-do" data-map="centre">City centre</button><button type="button" class="map-do" data-map="city">Whole city</button><button type="button" class="map-do" data-copy>Copy a link<span class="wide">&nbsp;to this view</span></button></p>
   </div>
   <input class="map-link" type="text" readonly hidden aria-label="Address of this view">
-  <figcaption><b>Modelled.</b> The classes follow the scale of Czech Decree 264/2020 for energy delivered to the building. No certificate has been issued on the basis of these estimates, and they do not replace one. The estimate for one building is not a rating to rely on by itself: its range is wide. <span class="screen letters">Zoom in to see the class letters. </span>Building outlines: RÚIAN (ČÚZK).</figcaption>
+  <figcaption><b>Modelled.</b> The classes follow the scale of Czech Decree 264/2020 for energy delivered to the building. No certificate has been issued on the basis of these estimates, and they do not replace one. The estimate for one building is not a rating to rely on by itself: its range is wide. <span class="screen letters">Zoom in to see the class letters. </span>Halls rest mostly on published averages of their use. Building outlines: RÚIAN (ČÚZK). Contains information from EUBUCCO (ODbL).</figcaption>
 </figure>
   <section id="portfolio">
     <div class="say">
       <h2>From buildings to a portfolio</h2>
-      <p>To see how a portfolio splits by energy class, add up every building's probabilities. Counting the colours gives a different picture: a colour shows only the most likely class, and for half of the buildings with an estimate that class has a probability of 41&nbsp;% or less. Of the city's blocks of flats, 51&nbsp;% are coloured as class&nbsp;C. Added up, the probabilities put 25&nbsp;% there. A mortgage book adds up the same way.</p>
+      <p>To see how a portfolio splits by energy class, add up every building's probabilities. Counting the colours gives a different picture: a colour shows only the class of the middle estimate, and for half of the buildings with an estimate even the most likely class has a probability of 42&nbsp;% or less. Of the city's blocks of flats, 32&nbsp;% are coloured as class&nbsp;E. Added up, the probabilities put 16&nbsp;% there. A mortgage book adds up the same way.</p>
     </div>
 <figure class="counts" id="counts">
   <div aria-hidden="true">
     <p class="fig-title">Counting the colours</p>
-    <div class="row up"><span class="kA" style="--v:6"><i>A</i><em>6</em></span><span class="kB" style="--v:4"><i>B</i><em>4</em></span><span class="kC" style="--v:51"><i>C</i><em>51&nbsp;%</em></span><span class="kD" style="--v:5"><i>D</i><em>5</em></span><span class="kE" style="--v:11"><i>E</i><em>11</em></span><span class="nil"><em>no F</em></span><span class="kG" style="--v:24"><i>G</i><em>24</em></span></div>
-    <svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path class="kA" d="M0.0 0H59.4L70.0 100H0.0Z"/><path class="kB" d="M59.4 0H99.0L200.0 100H70.0Z"/><path class="kC" d="M99.0 0H604.0L450.0 100H200.0Z"/><path class="kD" d="M604.0 0H653.5L620.0 100H450.0Z"/><path class="kE" d="M653.5 0H762.4L780.0 100H620.0Z"/><path class="kF" d="M762.4 0H762.4L870.0 100H780.0Z"/><path class="kG" d="M762.4 0H1000.0L1000.0 100H870.0Z"/></svg>
-    <div class="row down"><span class="kA" style="--v:7"><i>A</i><em>7</em></span><span class="kB" style="--v:13"><i>B</i><em>13</em></span><span class="kC" style="--v:25"><i>C</i><em>25&nbsp;%</em></span><span class="kD" style="--v:17"><i>D</i><em>17</em></span><span class="kE" style="--v:16"><i>E</i><em>16</em></span><span class="kF" style="--v:9"><i>F</i><em>9</em></span><span class="kG" style="--v:13"><i>G</i><em>13</em></span></div>
+    <div class="row up"><span class="kC" style="--v:3"><i>C</i><em>3</em></span><span class="kD" style="--v:23"><i>D</i><em>23</em></span><span class="kE" style="--v:32"><i>E</i><em>32&nbsp;%</em></span><span class="kF" style="--v:15"><i>F</i><em>15</em></span><span class="kG" style="--v:26"><i>G</i><em>26</em></span></div>
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path class="kA" d="M0.0 0H0.0L72.0 100H0.0Z"/><path class="kB" d="M0.0 0H0.0L141.0 100H72.0Z"/><path class="kC" d="M0.0 0H31.0L260.0 100H141.0Z"/><path class="kD" d="M31.0 0H260.3L376.0 100H260.0Z"/><path class="kE" d="M260.3 0H584.6L540.0 100H376.0Z"/><path class="kF" d="M584.6 0H734.7L663.0 100H540.0Z"/><path class="kG" d="M734.7 0H1000.0L1000.0 100H663.0Z"/></svg>
+    <div class="row down"><span class="kA" style="--v:7"><i>A</i><em>7</em></span><span class="kB" style="--v:7"><i>B</i><em>7</em></span><span class="kC" style="--v:12"><i>C</i><em>12</em></span><span class="kD" style="--v:12"><i>D</i><em>12</em></span><span class="kE" style="--v:16"><i>E</i><em>16</em></span><span class="kF" style="--v:12"><i>F</i><em>12</em></span><span class="kG" style="--v:34"><i>G</i><em>34&nbsp;%</em></span></div>
     <p class="fig-title">Adding up every building's probabilities</p>
   </div>
-  <div class="vh"><table><caption>Blocks of flats in Olomouc by energy class, counted two ways. Modelled estimates.</caption><thead><tr><th scope="col">Way of counting</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th><th scope="col">G</th></tr></thead><tbody><tr><th scope="row">Counting the colours on the map</th><td>6&nbsp;%</td><td>4&nbsp;%</td><td>51&nbsp;%</td><td>5&nbsp;%</td><td>11&nbsp;%</td><td>0&nbsp;%</td><td>24&nbsp;%</td></tr><tr><th scope="row">Adding up every building's probabilities</th><td>7&nbsp;%</td><td>13&nbsp;%</td><td>25&nbsp;%</td><td>17&nbsp;%</td><td>16&nbsp;%</td><td>9&nbsp;%</td><td>13&nbsp;%</td></tr></tbody></table></div>
-  <figcaption><b>Modelled.</b> About 2,400 blocks of flats in Olomouc, in per cent, rounded. No certificate has been issued on the basis of these estimates, and they do not replace one.</figcaption>
+  <div class="vh"><table><caption>Blocks of flats in Olomouc by energy class, counted two ways. Modelled estimates.</caption><thead><tr><th scope="col">Way of counting</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th><th scope="col">G</th></tr></thead><tbody><tr><th scope="row">Counting the colours on the map</th><td>0&nbsp;%</td><td>0&nbsp;%</td><td>3&nbsp;%</td><td>23&nbsp;%</td><td>32&nbsp;%</td><td>15&nbsp;%</td><td>26&nbsp;%</td></tr><tr><th scope="row">Adding up every building's probabilities</th><td>7&nbsp;%</td><td>7&nbsp;%</td><td>12&nbsp;%</td><td>12&nbsp;%</td><td>16&nbsp;%</td><td>12&nbsp;%</td><td>34&nbsp;%</td></tr></tbody></table></div>
+  <figcaption><b>Modelled.</b> No block has its middle estimate in class A or B. About 2,300 blocks of flats in Olomouc, in per cent, rounded. No certificate has been issued on the basis of these estimates, and they do not replace one.</figcaption>
 </figure>
     <p class="links after"><a class="btn" href="/#contact">Write to us</a><a href="/">What OKRA does, and where</a></p>
   </section>
@@ -102,9 +102,9 @@
       <h2>Sources</h2>
       <dl>
         <dt>Certificate registers</dt>
-        <dd><a href="https://www.energetika-portal.si/podrocja/energetika/energetske-izkaznice-stavb/register-energetskih-izkaznic/">Slovenia</a>, <a href="https://rejestrcheb.mrit.gov.pl/">Poland</a>, <a href="https://mpgi.gov.hr/o-ministarstvu/djelokrug-50/energetska-ucinkovitost-u-zgradarstvu/iec-informacijski-sustav-energetskih-certifikata/8357">Croatia</a></dd>
+        <dd>Among others: <a href="https://www.energetika-portal.si/podrocja/energetika/energetske-izkaznice-stavb/register-energetskih-izkaznic/">Slovenia</a>, <a href="https://rejestrcheb.mrit.gov.pl/">Poland</a>, <a href="https://mpgi.gov.hr/o-ministarstvu/djelokrug-50/energetska-ucinkovitost-u-zgradarstvu/iec-informacijski-sustav-energetskih-certifikata/8357">Croatia</a></dd>
         <dt>Building outlines in Olomouc</dt>
-        <dd><a href="https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx">ČÚZK, 2026, RÚIAN</a>, <a class="nb" href="https://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>, simplified and coloured by OKRA. Energy classes on the scale of Czech Decree 264/2020.</dd>
+        <dd><a href="https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx">ČÚZK, 2026, RÚIAN</a>, <a class="nb" href="https://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>, simplified and coloured by OKRA. Energy classes on the scale of Czech Decree 264/2020. The use of buildings without a recorded one is estimated with the help of <a href="https://eubucco.com">EUBUCCO</a>, which is available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>.</dd>
         <dt>Street scan on the front page</dt>
         <dd>Schillgasse, Vienna, Kappazunder test dataset 2020. <span lang="de">Datenquelle: <a href="https://www.data.gv.at/katalog/dataset/4a2203cb-ed49-4e51-8f41-0bdfd821e9c3">Stadt Wien – data.wien.gv.at</a></span>, <a class="nb" href="https://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>, thinned and redrawn as strokes by OKRA.</dd>
         <dt>Facade photo on the front page</dt>
