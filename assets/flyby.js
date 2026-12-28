@@ -1,4 +1,4 @@
-// The front page's flight over Olomouc's old town. The town is drawn as a plain grey scene, unseen; what is shown is its print: two dot screens, gold for the middle tones and olive for the dark ones, set at two angles like the
+// The front page's flight over the old towns of our cities, one after the other (data/flyby/cities.json). The town is drawn as a plain grey scene, unseen; what is shown is its print: two dot screens, gold for the middle tones and olive for the dark ones, set at two angles like the
 // inks of a poster. The dots stand still on the page and only grow and shrink. The flight goes down into the streets and up over the roofs, and leans a little towards the pointer.
 const canvas = document.getElementById("flyby");
 const TOWN = `#version 300 es
@@ -55,17 +55,22 @@ function path(P) {                                      // a closed smooth line 
 async function start() {
   if (!(canvas instanceof HTMLCanvasElement) || !window.DecompressionStream) throw new Error("too old a browser");
   if (!document.createElement("canvas").getContext("webgl2")) throw new Error("no webgl2");      // the canvas itself stays empty until everything is here: its first frame, a picture, shows through
-  const get = async (n) => { const r = await fetch(canvas.dataset[n], { priority: "high" }); if (!r.ok) throw new Error(n); return r; }, picture = async (n) => createImageBitmap(await (await get(n)).blob());
-  const [say, raw, photo, walls] = await Promise.all([get("town").then((r) => r.json()), get("bin").then((r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), picture(small ? "photoSmall" : "photo"), picture(small ? "wallsSmall" : "walls")]), way = path(say.way), cut = (n) => new Uint8Array(raw, ...say.parts[n]);
+  const bring = async (from, priority) => { const get = async (n) => { const r = await fetch(from[n], { priority }); if (!r.ok) throw new Error(n); return r; }, picture = async (n) => createImageBitmap(await (await get(n)).blob()); return Promise.all([get("town").then((r) => r.json()), get("bin").then((r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), picture(small ? "photoSmall" : "photo"), picture(small ? "wallsSmall" : "walls")]); };
+  const first = await bring(canvas.dataset, "high");
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return; gl.clearColor(0.984, 0.98, 0.965, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   const program = (v, f) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const U = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; U[n] = gl.getUniformLocation(p, n); } return { p, U }; };
   const town = program(TOWN, GREY), print = program(FULL, PRINT);
-  const buffer = (d, k = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(k, b); gl.bufferData(k, d, gl.STATIC_DRAW); }, shape = (f) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); f(); gl.bindVertexArray(null); return v; }, feed = (i, n, t, norm = false) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, 0, 0); };
-  const houses = shape(() => { buffer(cut("body")); feed(0, 3, gl.UNSIGNED_SHORT); buffer(cut("flag")); feed(1, 1, gl.UNSIGNED_BYTE); buffer(cut("uv")); feed(2, 2, gl.UNSIGNED_SHORT, true); });
-  const [nx, ny] = say.field, high = new Uint16Array(cut("field").slice().buffer), mesh = (s) => { const I = []; for (let j = 0; j + s < ny; j += s) for (let i = 0; i + s < nx; i += s) { const a = j * nx + i, b = a + s, c = a + s * nx, d = c + s; if (high[a] && high[b] && high[c] && high[d]) I.push(a, b, d, a, d, c); } return new Uint32Array(I); };
-  let count = 0; const land = shape(() => { buffer(high); feed(3, 1, gl.UNSIGNED_SHORT); const I = mesh(small ? 3 : 2); count = I.length; buffer(I, gl.ELEMENT_ARRAY_BUFFER); });
-  const texture = (unit, image) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); if (image) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); return t; };
-  texture(0, photo); texture(1, walls); const seenBy = texture(2), pane = gl.createFramebuffer(), zed = gl.createRenderbuffer(); gl.disable(gl.BLEND); gl.depthFunc(gl.LEQUAL);
+  const buffer = (d, k = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); hold.push(() => gl.deleteBuffer(b)); gl.bindBuffer(k, b); gl.bufferData(k, d, gl.STATIC_DRAW); }, shape = (f) => { const v = gl.createVertexArray(); hold.push(() => gl.deleteVertexArray(v)); gl.bindVertexArray(v); f(); gl.bindVertexArray(null); return v; }, feed = (i, n, t, norm = false) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, 0, 0); };
+  const texture = (unit, image) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); if (image) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); hold.push(() => gl.deleteTexture(t)); return t; };
+  let say, way, nx, houses, land, count, hold = [];
+  function build([told, raw, photo, walls]) {              // one city's scene on the graphics card, in place of the one before
+    for (const f of hold) f(); hold = []; say = told; way = path(say.way); const cut = (n) => new Uint8Array(raw, ...say.parts[n]);
+  houses = shape(() => { buffer(cut("body")); feed(0, 3, gl.UNSIGNED_SHORT); buffer(cut("flag")); feed(1, 1, gl.UNSIGNED_BYTE); buffer(cut("uv")); feed(2, 2, gl.UNSIGNED_SHORT, true); });
+  let ny; [nx, ny] = say.field; const high = new Uint16Array(cut("field").slice().buffer), mesh = (s) => { const I = []; for (let j = 0; j + s < ny; j += s) for (let i = 0; i + s < nx; i += s) { const a = j * nx + i, b = a + s, c = a + s * nx, d = c + s; if (high[a] && high[b] && high[c] && high[d]) I.push(a, b, d, a, d, c); } return new Uint32Array(I); };
+  count = 0; land = shape(() => { buffer(high); feed(3, 1, gl.UNSIGNED_SHORT); const I = mesh(small ? 3 : 2); count = I.length; buffer(I, gl.ELEMENT_ARRAY_BUFFER); });
+  texture(0, photo); texture(1, walls);
+  }
+  const seenBy = texture(2); hold = []; build(first); const pane = gl.createFramebuffer(), zed = gl.createRenderbuffer(); gl.disable(gl.BLEND); gl.depthFunc(gl.LEQUAL);
   const top = canvas.closest(".top") || canvas, stop = document.getElementById("street-stop");
   let w = 0, h = 0, ratio = 1, share = 1, sw = 1, sh = 1, run = !still.matches, seen = true, gone = 40, age = still.matches ? 9 : 0, last = 0, slow = 0, turn = null, dip = null, bank = 0, aimX = 0, aimY = 0, sway = 0, nod = 0, pull = 0, held = null, alive = false;
   function size() {
@@ -86,13 +91,25 @@ async function start() {
     gl.uniform1f(U.inn, 1); gl.uniform4f(U.fade, ...(small ? [0.6, 1, 0.6, 1] : [0.3, 0.52, 0.5, 0.82])); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; age += dt; if (run) { const u = way.at(gone)[3]; gone += dt * (8.5 + Math.min(5, Math.max(0, u - 12) * 0.14)) * Math.min(1, 0.3 + age / 3); }
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; age += dt; if (run) { const u = way.at(gone)[3]; gone += dt * (8.5 + Math.min(5, Math.max(0, u - 12) * 0.14)) * Math.min(1, 0.3 + age / 3); if (gone > way.all + 30 && !busy) onward(); }
     if (turn !== null) { let d = heading() - turn; d -= Math.round(d / 2 / Math.PI) * 2 * Math.PI; turn += d * Math.min(1, dt * 1.5); bank += (Math.max(-0.12, Math.min(0.12, d * 0.45)) - bank) * Math.min(1, dt * 1.6); dip += (slope() - dip) * Math.min(1, dt * 1.6); }
     sway += (aimX - sway) * Math.min(1, dt * 2.5); nod += (aimY - nod) * Math.min(1, dt * 2.5); if (held === null) pull *= 1 - Math.min(1, dt * 1.2);
     draw(); slow += ((dt > 0.03 ? 1 : 0) - slow) * 0.03; if (slow > 0.6 && share > 0.5) { share *= 0.75; slow = 0; size(); }      // a slow machine draws the hidden scene coarser
     const moving = run || age < 2 || Math.abs(aimX - sway) + Math.abs(aimY - nod) + Math.abs(pull) > 0.002;
     if (seen && moving && !document.hidden) requestAnimationFrame(frame); else alive = false;
   }
+  // the other cities: by hand from the row of names, or by itself after a round, unless the visitor saves data
+  const row = document.getElementById("towns"), words = document.getElementById("town-words"); let cities = null, here = 0, busy = false;
+  const mark = () => { for (const [i, b] of [...(row?.children || [])].entries()) b.setAttribute("aria-pressed", String(i === here)); };
+  async function show(i) {
+    if (!cities || busy || i === here) return; busy = true;
+    try {
+      const next = await bring(cities[i], "auto"); canvas.style.opacity = "0"; await new Promise((f) => setTimeout(f, 450)); build(next); here = i; gone = 40; turn = null; pull = sway = nod = 0; draw(); canvas.style.opacity = ""; mark();
+      if (words) words.textContent = cities[i].words; canvas.setAttribute("aria-label", cities[i].label); go();
+    } catch (e) { console.warn("flight: " + e); gone %= way.all; } busy = false;
+  }
+  const onward = () => { if (!cities || cities.length < 2 || navigator.connection?.saveData) { gone %= way.all; return; } show((here + 1) % cities.length); };
+  if (row && canvas.dataset.cities) fetch(canvas.dataset.cities).then((r) => r.json()).then((l) => { cities = l; for (const [i, c] of l.entries()) { const b = document.createElement("button"); b.type = "button"; b.textContent = c.name; b.addEventListener("click", () => show(i)); row.append(b); } mark(); row.hidden = l.length < 2; }).catch(() => {});
   function go() { if (!alive && seen) { alive = true; last = performance.now(); requestAnimationFrame(frame); } }
   const where = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   addEventListener("pointermove", (e) => {
@@ -106,6 +123,6 @@ async function start() {
   if (stop) { const tell = () => { stop.textContent = run ? "Pause" : "Play"; stop.hidden = false; }; stop.addEventListener("click", () => { run = !run; tell(); go(); }); tell(); }
   new IntersectionObserver((m) => { seen = m[m.length - 1].isIntersecting; if (seen) go(); }).observe(top); document.addEventListener("visibilitychange", go); new ResizeObserver(size).observe(canvas); size(); draw();
   canvas.style.opacity = getComputedStyle(canvas).opacity; canvas.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = ""; }));      // from where the pulse stands to full
-  window.FLY = { to: (m) => { gone = m; turn = null; age = 9; go(); }, all: way.all, n: say.corners / 3, many: () => share, fps: () => slow };
+  window.FLY = { to: (m) => { gone = m; turn = null; age = 9; go(); }, get all() { return way.all; }, get n() { return say.corners / 3; }, show, many: () => share, fps: () => slow };
 }
 start().catch((e) => { canvas?.classList.add("failed"); console.warn("flight: " + e); });
