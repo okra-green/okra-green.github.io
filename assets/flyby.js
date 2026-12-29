@@ -55,7 +55,7 @@ function path(P) {                                      // a closed smooth line 
 async function start() {
   if (!(canvas instanceof HTMLCanvasElement) || !window.DecompressionStream) throw new Error("too old a browser");
   if (!document.createElement("canvas").getContext("webgl2")) throw new Error("no webgl2");      // the canvas itself stays empty until everything is here: its first frame, a picture, shows through
-  const bring = async (from, priority) => { const get = async (n) => { const r = await fetch(from[n], { priority }); if (!r.ok) throw new Error(n); return r; }, picture = async (n) => createImageBitmap(await (await get(n)).blob()); return Promise.all([get("town").then((r) => r.json()), get("bin").then((r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), picture(small ? "photoSmall" : "photo"), picture(small ? "wallsSmall" : "walls")]); };
+  const bring = async (from, priority) => { const get = async (n) => { const r = await fetch(from[n], { priority }); if (!r.ok) throw new Error(n); return r; }, picture = async (n) => createImageBitmap(await (await get(n)).blob()); return Promise.all([get("town").then((r) => r.json()), get("bin").then((r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), picture("photo"), picture("walls")]); };
   const first = await bring(canvas.dataset, "high");
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return; gl.clearColor(0.984, 0.98, 0.965, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   const program = (v, f) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const U = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; U[n] = gl.getUniformLocation(p, n); } return { p, U }; };
@@ -67,7 +67,7 @@ async function start() {
     for (const f of hold) f(); hold = []; say = told; way = path(say.way); const cut = (n) => new Uint8Array(raw, ...say.parts[n]);
   houses = shape(() => { buffer(cut("body")); feed(0, 3, gl.UNSIGNED_SHORT); buffer(cut("flag")); feed(1, 1, gl.UNSIGNED_BYTE); buffer(cut("uv")); feed(2, 2, gl.UNSIGNED_SHORT, true); });
   let ny; [nx, ny] = say.field; const high = new Uint16Array(cut("field").slice().buffer), mesh = (s) => { const I = []; for (let j = 0; j + s < ny; j += s) for (let i = 0; i + s < nx; i += s) { const a = j * nx + i, b = a + s, c = a + s * nx, d = c + s; if (high[a] && high[b] && high[c] && high[d]) I.push(a, b, d, a, d, c); } return new Uint32Array(I); };
-  count = 0; land = shape(() => { buffer(high); feed(3, 1, gl.UNSIGNED_SHORT); const I = mesh(small ? 3 : 2); count = I.length; buffer(I, gl.ELEMENT_ARRAY_BUFFER); });
+  count = 0; land = shape(() => { buffer(high); feed(3, 1, gl.UNSIGNED_SHORT); const I = mesh(Math.max(1, Math.floor((small ? 4.5 : 3) / say.field[2]))); count = I.length; buffer(I, gl.ELEMENT_ARRAY_BUFFER); });
   texture(0, photo); texture(1, walls);
   }
   const seenBy = texture(2); hold = []; build(first); const pane = gl.createFramebuffer(), zed = gl.createRenderbuffer(); gl.disable(gl.BLEND); gl.depthFunc(gl.LEQUAL);
@@ -101,15 +101,24 @@ async function start() {
   // the other cities: by hand from the row of names, or by itself after a round, unless the visitor saves data
   const row = document.getElementById("towns"), words = document.getElementById("town-words"); let cities = null, here = 0, busy = false;
   const mark = () => { for (const [i, b] of [...(row?.children || [])].entries()) b.setAttribute("aria-pressed", String(i === here)); };
-  async function show(i) {
+  let cover = null;                                        // chosen by hand: the city's first frame shows at once, over the flight, until its scene is here
+  const lift = () => { cover?.remove(); cover = null; };
+  async function show(i, byHand) {
     if (!cities || busy || i === here) return; busy = true;
+    const first = cities[i][small ? "firstSmall" : "first"];
+    if (byHand && first) {
+      lift(); cover = Object.assign(new Image(), { src: first, alt: "", className: "flyby-first" }); canvas.after(cover);
+      Object.assign(cover.style, { position: getComputedStyle(canvas).position === "sticky" ? "relative" : "absolute", left: canvas.offsetLeft + "px", top: canvas.offsetTop + "px", width: canvas.offsetWidth + "px", height: canvas.offsetHeight + "px", objectFit: "cover", pointerEvents: "none" });
+      if (getComputedStyle(canvas).position === "sticky") Object.assign(cover.style, { left: "0px", top: "0px", marginTop: -canvas.offsetHeight - parseFloat(getComputedStyle(canvas).marginBottom) + "px", marginLeft: getComputedStyle(canvas).marginLeft, marginBottom: getComputedStyle(canvas).marginBottom });
+      for (const [j, b] of [...(row?.children || [])].entries()) b.setAttribute("aria-pressed", String(j === i));
+    }
     try {
-      const next = await bring(cities[i], "auto"); canvas.style.opacity = "0"; await new Promise((f) => setTimeout(f, 450)); build(next); here = i; gone = 40; turn = null; pull = sway = nod = 0; draw(); canvas.style.opacity = ""; mark();
+      const next = await bring(cities[i], "auto"); canvas.style.opacity = "0"; await new Promise((f) => setTimeout(f, 450)); build(next); lift(); here = i; gone = 40; turn = null; pull = sway = nod = 0; draw(); canvas.style.opacity = ""; mark();
       if (words) words.textContent = cities[i].words; canvas.setAttribute("aria-label", cities[i].label); go();
-    } catch (e) { console.warn("flight: " + e); gone %= way.all; } busy = false;
+    } catch (e) { console.warn("flight: " + e); gone %= way.all; lift(); mark(); } busy = false;
   }
   const onward = () => { if (!cities || cities.length < 2 || navigator.connection?.saveData) { gone %= way.all; return; } show((here + 1) % cities.length); };
-  if (row && canvas.dataset.cities) fetch(canvas.dataset.cities).then((r) => r.json()).then((l) => { cities = l; for (const [i, c] of l.entries()) { const b = document.createElement("button"); b.type = "button"; b.textContent = c.name; b.addEventListener("click", () => show(i)); row.append(b); } mark(); row.hidden = l.length < 2; }).catch(() => {});
+  if (row && canvas.dataset.cities) fetch(canvas.dataset.cities).then((r) => r.json()).then((l) => { cities = l; for (const [i, c] of l.entries()) { const b = document.createElement("button"); b.type = "button"; b.textContent = c.name; b.addEventListener("click", () => show(i, true)); row.append(b); } mark(); row.hidden = l.length < 2; }).catch(() => {});
   function go() { if (!alive && seen) { alive = true; last = performance.now(); requestAnimationFrame(frame); } }
   const where = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   addEventListener("pointermove", (e) => {
