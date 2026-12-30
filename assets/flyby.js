@@ -96,7 +96,7 @@ async function start() {
   const top = canvas.closest(".top") || canvas, stop = document.getElementById("street-stop");
   let w = 0, h = 0, ratio = 1, share = 1, sw = 1, sh = 1, run = !still.matches, seen = true, gone = 40, stay = 0, frozen = false, age = still.matches ? 9 : 0, last = 0, slow = 0, turn = null, dip = null, bank = 0, aimX = 0, aimY = 0, sway = 0, nod = 0, pull = 0, held = null, alive = false;
   function size() {
-    const r = canvas.getBoundingClientRect(); w = Math.max(1, r.width); h = Math.max(1, r.height); ratio = Math.min(2, devicePixelRatio || 1) * (share < 0.6 ? 0.75 : 1); canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); const fine = share * (small ? ratio : Math.min(1.5, ratio)); sw = Math.round(w * fine); sh = Math.round(h * fine);
+    const r = canvas.getBoundingClientRect(); w = Math.max(1, r.width); h = Math.max(1, r.height); ratio = Math.min(2, devicePixelRatio || 1) * (share < 0.6 ? 0.75 : 1); canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); clear(); const fine = share * (small ? ratio : Math.min(1.5, ratio)); sw = Math.round(w * fine); sh = Math.round(h * fine);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, seenBy); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, facing); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindRenderbuffer(gl.RENDERBUFFER, zed); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, sw, sh);
     gl.bindFramebuffer(gl.FRAMEBUFFER, pane); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, seenBy, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, facing, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, zed); draw(); go();      // at once: a canvas of a new size is black until it is drawn
   }
@@ -129,7 +129,8 @@ async function start() {
     const U = print.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.DEPTH_TEST); gl.useProgram(print.p); gl.bindVertexArray(null); gl.uniform1i(U.scene, 2); gl.uniform1i(U.form, 3); gl.uniform1f(U.pen, small ? 2.1 : 3); gl.uniform2f(U.S, w, h); gl.uniform1f(U.ratio, ratio); gl.uniform1f(U.pitch, small ? 3 : 3.7);
     gl.uniform1f(U.inn, inn); gl.uniform4f(U.fade, ...fade); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const FADE = small ? [0.6, 1, 0.6, 1] : [0.3, 0.52, 0.5, 0.82];
+  const head = document.querySelector(".hero-text h1"), FADE = small ? [0.6, 1, 0.6, 1] : [0.3, 0.52, 0.5, 0.82];
+  const clear = () => { if (small || !head) return; const c = canvas.getBoundingClientRect(), t = (head.getBoundingClientRect().top - c.top - 6) / c.height; if (t > 0.15 && t < 1) { FADE[0] = t * 0.5; FADE[1] = t; } };      // beside each other: the print ends over the headline, not behind it
   function drawMap() {
     const o = over(), U = lands.U; gl.bindFramebuffer(gl.FRAMEBUFFER, pane); gl.viewport(0, 0, sw, sh); gl.disable(gl.DEPTH_TEST); gl.clearColor(1, 1, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(lands.p);
     gl.uniform2f(U.S, w, h); gl.uniform2f(U.mid, ...middle()); gl.uniform2f(U.at, ...o.at); gl.uniform1f(U.k, o.k); gl.bindVertexArray(europe.shape); gl.drawElements(gl.TRIANGLES, europe.count, gl.UNSIGNED_SHORT, 0); press(o.inn, FADE); line(o);
@@ -146,7 +147,7 @@ async function start() {
   }
   function frame(now) {
     if (frozen) { alive = false; return; }
-    const past = (now - last) / 1000 || 0.016, dt = Math.min(0.05, past); last = now; age += dt; if (run) { const u = way.at(gone)[3]; gone += dt * (8.5 + Math.min(5, Math.max(0, u - 12) * 0.14)) * Math.min(1, 0.3 + age / 3); if (!trip && !busy) { stay += dt; tick(); if (stay > STAY) onward(); } }
+    const past = (now - last) / 1000 || 0.016, dt = Math.min(0.05, past); last = now; age += dt; if (run) { const u = way.at(gone)[3]; gone += dt * (8.5 + Math.min(5, Math.max(0, u - 12) * 0.14)) * Math.min(1, 0.3 + age / 3); if (!trip && !busy) { stay += dt; if (!picked) tick(); if (stay > STAY && !picked) onward(); } }
     if (trip) travel(Math.min(0.3, past));
     if (turn !== null) { let d = heading() - turn; d -= Math.round(d / 2 / Math.PI) * 2 * Math.PI; turn += d * Math.min(1, dt * 1.5); bank += (Math.max(-0.12, Math.min(0.12, d * 0.45)) - bank) * Math.min(1, dt * 1.6); dip += (slope() - dip) * Math.min(1, dt * 1.6); }
     sway += (aimX - sway) * Math.min(1, dt * 2.5); nod += (aimY - nod) * Math.min(1, dt * 2.5); if (held === null) pull *= 1 - Math.min(1, dt * 1.2);
@@ -155,7 +156,7 @@ async function start() {
     if (seen && moving && !document.hidden) requestAnimationFrame(frame); else alive = false;
   }
   // the other cities: by hand from the row of names, or by itself after a while over each, unless the visitor saves data
-  const STAY = 24, row = document.getElementById("towns"), words = document.getElementById("town-words"), note = document.getElementById("town-kind"); let cities = null, here = 0, busy = false, want = null, coming = null; const been = [];      // where each town's flight was left
+  const STAY = 24, row = document.getElementById("towns"), words = document.getElementById("town-words"), note = document.getElementById("town-kind"); let cities = null, here = 0, busy = false, want = null, coming = null, picked = false; const been = [];      // where each town's flight was left
   const mark = (i = here) => { for (const [j, b] of [...(row?.children || [])].entries()) { b.setAttribute("aria-pressed", String(j === i)); if (j !== i) b.style.removeProperty("--done"); } row?.children[i]?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); };
   const tick = () => row?.children[here]?.style.setProperty("--done", Math.min(1, stay / STAY).toFixed(3));
   const tell = (i) => { const c = cities[i]; if (words) words.textContent = c.words; if (note) note.textContent = c.kind || "Measured."; const more = document.getElementById("town-more"); if (more) { more.hidden = !c.street; more.replaceChildren(...(c.street ? [Object.assign(document.createElement("a"), { href: c.street.href, textContent: c.street.words }), ` (${c.street.size}).`] : [])); } canvas.setAttribute("aria-label", c.label); };
@@ -172,7 +173,7 @@ async function start() {
     else { trip = null; busy = false; lift(); mark(); if (want !== null && want !== here) { const i = want; want = null; show(i, true); } else want = null; }
   }
   async function show(i, byHand) {
-    if (!cities) return; if (byHand) said(i); if (busy) { if (byHand) { want = i; mark(i); } return; } if (i === here) return; busy = true;
+    if (!cities) return; if (byHand) { said(i); picked = true; } if (busy) { if (byHand) { want = i; mark(i); } return; } if (i === here) return; busy = true;
     mark(i); if (!still.matches && !europe) await (coming ??= map()).catch(() => { coming = null; });
     if (!still.matches && europe && cities[here].at) {      // out of the town, over the map, into the next
       const from = here, mine = trip = { leg: "up", u: 0, a: cities[here].at, b: cities[i].at, to: i, names: [cities[here].name, cities[i].name], next: null, built: false, failed: false }; go();

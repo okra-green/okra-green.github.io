@@ -5,7 +5,7 @@ if (row && figure) {
   const fresh = document.importNode(figure, true), section = figure.closest("section"), head = section.querySelector("h2"), intro = section.querySelector("h2 + p");
   const first = { title: head.textContent, words: intro.innerHTML };
   let now = figure, here = 0, towns = [], waiting = null;
-  const link = (town) => Object.assign(document.createElement("a"), { href: town.three, className: "in3d", textContent: `Open ${town.name} in 3D` });
+  const link = (town) => { const a = Object.assign(document.createElement("a"), { href: town.three, className: "in3d", textContent: `Open ${town.name} in 3D` }); if (town.megabytes) { const s = document.createElement("small"); s.textContent = ` (${town.megabytes} MB)`; a.append(s); } return a; };
   const show = async (i) => {
     const town = towns[i], next = document.importNode(fresh, true), wrap = next.querySelector(".mapwrap"), canvas = next.querySelector("canvas");
     here = i;
@@ -13,7 +13,7 @@ if (row && figure) {
     head.textContent = i ? `${town.name}, building by building` : first.title;
     intro.innerHTML = i ? town.words : first.words;
     if (town.src) {
-      Object.assign(wrap.dataset, { src: town.src, other: town.other, otherSaid: town.otherSaid, cold: town.cold || "", coldSaid: town.coldSaid || "" }); delete wrap.dataset.pick;
+      Object.assign(wrap.dataset, { src: town.src, other: town.other, otherSaid: town.otherSaid, cold: town.cold || "", coldSaid: town.coldSaid || "" });
       canvas.setAttribute("aria-label", town.label);
       next.querySelector("noscript")?.remove();
       next.querySelector("img.paper").src = town.still;
@@ -35,6 +35,9 @@ if (row && figure) {
       row.append(b);
     }
     row.hidden = towns.length < 2;
+    const asked = towns.findIndex((t) => !t.soon && location.hash === `#map-${t.name.toLowerCase()}`);      // the way back from a town's 3D page
+    if (asked > 0) show(asked);
+    if (asked >= 0) section.scrollIntoView();
     if (towns[0].three) figure.querySelector(".olo-do").append(link(towns[0]));
   }).catch(() => {});
   // a town chosen for the flight is shown here too, once the visitor comes near
