@@ -158,7 +158,7 @@ async function start() {
   const STAY = 24, row = document.getElementById("towns"), words = document.getElementById("town-words"), note = document.getElementById("town-kind"); let cities = null, here = 0, busy = false, want = null, coming = null; const been = [];      // where each town's flight was left
   const mark = (i = here) => { for (const [j, b] of [...(row?.children || [])].entries()) { b.setAttribute("aria-pressed", String(j === i)); if (j !== i) b.style.removeProperty("--done"); } row?.children[i]?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); };
   const tick = () => row?.children[here]?.style.setProperty("--done", Math.min(1, stay / STAY).toFixed(3));
-  const tell = (i) => { const c = cities[i]; if (words) words.textContent = c.words; if (note) note.textContent = c.kind || "Measured."; const more = document.getElementById("town-more"); if (more) more.hidden = i > 0; canvas.setAttribute("aria-label", c.label); };
+  const tell = (i) => { const c = cities[i]; if (words) words.textContent = c.words; if (note) note.textContent = c.kind || "Measured."; const more = document.getElementById("town-more"); if (more) { more.hidden = !c.street; more.replaceChildren(...(c.street ? [Object.assign(document.createElement("a"), { href: c.street.href, textContent: c.street.words }), ` (${c.street.size}).`] : [])); } canvas.setAttribute("aria-label", c.label); };
   const said = (i) => document.dispatchEvent(new CustomEvent("okra:city", { detail: cities[i].name }));      // for the map further down the page
   let cover = null;                                        // where nothing may move: the city's first frame shows at once, over the flight, until its scene is here
   const lift = () => { cover?.remove(); cover = null; };
