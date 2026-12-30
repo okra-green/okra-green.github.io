@@ -157,7 +157,8 @@ async function start() {
   }
   // the other cities: by hand from the row of names, or by itself after a while over each, unless the visitor saves data
   const STAY = 24, row = document.getElementById("towns"), words = document.getElementById("town-words"), note = document.getElementById("town-kind"); let cities = null, here = 0, busy = false, want = null, coming = null, picked = false; const been = [];      // where each town's flight was left
-  const mark = (i = here) => { for (const [j, b] of [...(row?.children || [])].entries()) { b.setAttribute("aria-pressed", String(j === i)); if (j !== i) b.style.removeProperty("--done"); } row?.children[i]?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); };
+  const mark = (i = here) => { for (const [j, b] of [...(row?.children || [])].entries()) { b.setAttribute("aria-pressed", String(j === i)); if (j !== i) b.style.removeProperty("--done"); } const b = row?.children[i]; if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;      // sideways only: scrollIntoView moved the whole page up to the row
+    };
   const tick = () => row?.children[here]?.style.setProperty("--done", Math.min(1, stay / STAY).toFixed(3));
   const tell = (i) => { const c = cities[i]; if (words) words.textContent = c.words; if (note) note.textContent = c.kind || "Measured."; const more = document.getElementById("town-more"); if (more) { more.hidden = !c.street; more.replaceChildren(...(c.street ? [Object.assign(document.createElement("a"), { href: c.street.href, textContent: c.street.words }), ` (${c.street.size}).`] : [])); } canvas.setAttribute("aria-label", c.label); };
   const said = (i) => document.dispatchEvent(new CustomEvent("okra:city", { detail: cities[i].name }));      // for the map further down the page
