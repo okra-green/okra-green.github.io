@@ -35,13 +35,13 @@ void main() { int f = int(l) & 7; vec3 n = vec3(0.); n[f % 3] = f > 2 ? -1. : 1.
 const FULL = `#version 300 es
 void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Position = vec4(p, 0., 1.); }`;
 const PRINT = `#version 300 es
-precision highp float; precision highp int; uniform sampler2D scene, form; uniform vec2 S; uniform float ratio, pitch, inn, pen; uniform vec4 fade; out vec4 o;
+precision highp float; precision highp int; uniform sampler2D scene, form; uniform vec2 S; uniform float ratio, pitch, inn, pen; uniform vec4 fade; uniform vec2 beside; out vec4 o;
 ivec2 cell(vec2 q) { ivec2 z = textureSize(scene, 0); return clamp(ivec2(vec2(q.x / S.x, 1. - q.y / S.y) * vec2(z)), ivec2(0), z - 1); }
 float deep(ivec2 c) { vec4 v = texelFetch(scene, clamp(c, ivec2(0), textureSize(scene, 0) - 1), 0); return v.a < .004 ? 1. / 900. : 1. / max(.5, (v.g * 255. + v.b) / 255. * 800.); }      // one over the distance: it runs straight along every plane, however steeply seen
 float near(vec2 q) { return deep(cell(q)); }
 float tone(vec2 q) { return texture(scene, vec2(q.x / S.x, 1. - q.y / S.y)).r; }
 bool same(float a, float b) { return abs(a / b - 1.) < .13; }
-float room(vec2 p) { float side = smoothstep(.6, .85, clamp(p.x / S.x, 0., 1.)); return 1. - smoothstep(mix(fade.x, fade.z, side), mix(fade.y, fade.w, side), p.y / S.y); }
+float room(vec2 p) { float side = smoothstep(beside.x, beside.y, clamp(p.x / S.x, 0., 1.)); return 1. - smoothstep(mix(fade.x, fade.z, side), mix(fade.y, fade.w, side), p.y / S.y); }
 float dark(vec2 c, float r) {                           // how much ink the place asks for, asked only of what lies as near as it does
   float w = near(c), t = tone(c) * 2., n = 2.;
   for (int i = 0; i < 4; i++) { vec2 q = c + r * (i == 0 ? vec2(1., 0.) : i == 1 ? vec2(-1., 0.) : i == 2 ? vec2(0., 1.) : vec2(0., -1.)); if (same(near(q), w)) { t += tone(q); n += 1.; } }
@@ -128,10 +128,17 @@ async function start() {
   }
   function press(inn, fade) {                             // the print of whatever stands in the hidden scene
     const U = print.U; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.DEPTH_TEST); gl.useProgram(print.p); gl.bindVertexArray(null); gl.uniform1i(U.scene, 2); gl.uniform1i(U.form, 3); gl.uniform1f(U.pen, small ? 2.1 : 3); gl.uniform2f(U.S, w, h); gl.uniform1f(U.ratio, ratio); gl.uniform1f(U.pitch, small ? 3 : 3.7);
-    gl.uniform1f(U.inn, inn); gl.uniform4f(U.fade, ...fade); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(U.inn, inn); gl.uniform4f(U.fade, ...fade); gl.uniform2f(U.beside, open, open + 0.14); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const head = document.querySelector(".hero-text h1"), FADE = small ? [0.6, 1, 0.6, 1] : [0.3, 0.52, 0.5, 0.82];
-  const clear = () => { if (small || !head) return; const c = canvas.getBoundingClientRect(), t = (head.getBoundingClientRect().top - c.top - 6) / c.height; if (t > 0.15 && t < 1) { FADE[0] = t * 0.5; FADE[1] = t; } };      // beside each other: the print ends over the headline, not behind it
+  const head = document.querySelector(".hero-text h1"), FADE = small ? [0.6, 1, 0.6, 1] : [0.3, 0.52, 0.68, 0.82];
+  let open = 0.56;                                       // where, across the page, the headline has ended and the street may go down to its paving
+  const clear = () => {                                   // beside each other: the print ends over the headline and the caption, not behind them
+    if (small || !head) return;
+    const c = canvas.getBoundingClientRect(), t = (head.getBoundingClientRect().top - c.top - 6) / c.height, words = document.createRange(), cap = document.querySelector(".hero-text .cap"); words.selectNodeContents(head);
+    if (t > 0.15 && t < 1) { FADE[0] = t * 0.7; FADE[1] = t; }
+    open = Math.min(0.86, (Math.max(...[...words.getClientRects()].map((r) => r.right)) - c.left) / c.width + 0.015);
+    if (cap) { FADE[3] = Math.max(0.5, Math.min(0.95, (cap.getBoundingClientRect().top - c.top - 6) / c.height)); FADE[2] = FADE[3] - 0.14; }
+  };
   function drawMap() {
     const o = over(), U = lands.U; gl.bindFramebuffer(gl.FRAMEBUFFER, pane); gl.viewport(0, 0, sw, sh); gl.disable(gl.DEPTH_TEST); gl.clearColor(1, 1, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(lands.p);
     gl.uniform2f(U.S, w, h); gl.uniform2f(U.mid, ...middle()); gl.uniform2f(U.at, ...o.at); gl.uniform1f(U.k, o.k); gl.bindVertexArray(europe.shape); gl.drawElements(gl.TRIANGLES, europe.count, gl.UNSIGNED_SHORT, 0); press(o.inn, FADE); line(o);
@@ -141,7 +148,8 @@ async function start() {
     if (turn === null) { turn = heading(); dip = slope(); bank = 0; } const e = way.at(gone), v = !trip ? 0 : trip.leg === "up" ? trip.u : 1 - trip.u, rise = v * v * (3 - 2 * v), yaw = turn + sway + pull, down = dip + nod + (1.42 - dip) * soft(v * 1.25); e[2] += 380 * rise * v; const c = Math.cos(yaw), s = Math.sin(yaw), cd = Math.cos(down), sd = Math.sin(down), cr = Math.cos(bank), sr = Math.sin(bank), X = [c, -s, 0], Z = [s * sd, c * sd, cd], R = [X.map((v, i) => v * cr - Z[i] * sr), [s * cd, c * cd, -sd], X.map((v, i) => v * sr + Z[i] * cr)]; let U = town.U;
     gl.bindFramebuffer(gl.FRAMEBUFFER, pane); gl.viewport(0, 0, sw, sh); gl.enable(gl.DEPTH_TEST); gl.clearColor(1, 1, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(town.p);
     gl.uniformMatrix3fv(U.R, false, [0, 1, 2].flatMap((j) => R.map((r) => r[j]))); gl.uniform3f(U.eye, e[0], e[1], e[2]); gl.uniform3f(U.eye_, e[0], e[1], e[2]); { const a = Math.sin(turn), b = Math.cos(turn), x = 0.6 * a - 0.45 * b, y = 0.6 * b + 0.45 * a, l = Math.hypot(x, y, 0.62); gl.uniform3f(U.sun, x / l, y / l, 0.62 / l); }      // the light comes from ahead on the left all the way, so that no leg of the flight is flat
-    gl.uniform3fv(U.lo, say.lo); gl.uniform1f(U.step_, say.step); gl.uniform2f(U.S, w, h); gl.uniform2f(U.mid, w / 2, small ? h * 0.44 : h * (0.3 + 0.03 * v)); gl.uniform1f(U.F, small ? w * 0.68 : Math.max(w * 0.8, h * 0.95));
+    gl.uniform3fv(U.lo, say.lo); gl.uniform1f(U.step_, say.step); gl.uniform2f(U.S, w, h); gl.uniform2f(U.mid, small ? w / 2 : w * (Math.max(0.66, Math.min(0.84, open + 0.12)) * (1 - v) + 0.74 * v), small ? h * 0.44 : h * (0.3 + 0.03 * v));      // on a wide page the street opens beside the headline, down to its paving
+    gl.uniform1f(U.F, small ? w * 0.68 : Math.max(w * 0.8, h * 0.95));
     gl.uniform4f(U.field, say.field[3], say.field[4], say.field[2], 0); gl.uniform1i(U.wide, nx); gl.uniform1i(U.photo, 0); gl.uniform1i(U.walls, 1); gl.uniform4fv(U.sheet, say.photo); gl.uniform2f(U.far, 200 + 700 * rise, 620 + 900 * rise);
     gl.uniform1i(U.part, 0); gl.bindVertexArray(houses); gl.drawArrays(gl.TRIANGLES, 0, say.corners); gl.uniform1i(U.part, 1); gl.bindVertexArray(land); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
     press(Math.min(1, (1 - v) / 0.24), FADE);
@@ -207,7 +215,7 @@ async function start() {
   const free = () => { if (held !== null) { held = null; go(); } }; for (const k of ["pointerup", "pointercancel"]) addEventListener(k, free);
   document.documentElement.addEventListener("pointerleave", () => { aimX = aimY = 0; go(); });
   if (stop) { const tell = () => { stop.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${run ? "M3 2h4v12H3zM9 2h4v12H9z" : "M4 1.5v13l10-6.5z"}"/></svg>`; stop.setAttribute("aria-label", run ? "Pause the flight" : "Play the flight"); stop.hidden = false; }; stop.addEventListener("click", () => { run = !run; tell(); go(); }); tell(); }
-  new IntersectionObserver((m) => { seen = m[m.length - 1].isIntersecting; if (seen) go(); }).observe(top); document.addEventListener("visibilitychange", go); new ResizeObserver(size).observe(canvas); size(); if (!still.matches && !navigator.connection?.saveData) setTimeout(() => (coming ??= map()).catch(() => { coming = null; }), 3000);
+  new IntersectionObserver((m) => { seen = m[m.length - 1].isIntersecting; if (seen) go(); }).observe(top); document.addEventListener("visibilitychange", go); new ResizeObserver(size).observe(canvas); size(); document.fonts?.ready.then(() => { clear(); go(); }); if (!still.matches && !navigator.connection?.saveData) setTimeout(() => (coming ??= map()).catch(() => { coming = null; }), 3000);
   canvas.style.opacity = getComputedStyle(canvas).opacity; canvas.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = ""; }));      // from where the pulse stands to full
   window.FLY = { to: (m) => { gone = m; turn = null; age = 9; go(); }, get all() { return way.all; }, get n() { return say.corners / 3; }, show, many: () => share, fps: () => slow, get trip() { return trip && { ...trip, next: !!trip.next }; }, pose: (leg, u) => { frozen = true; if (trip) Object.assign(trip, { leg, u }); draw(); } };
 }
