@@ -37,7 +37,8 @@ void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Pos
 const PRINT = `#version 300 es
 precision highp float; precision highp int; uniform sampler2D scene, form; uniform vec2 S; uniform float ratio, pitch, inn, pen; uniform vec4 fade; out vec4 o;
 ivec2 cell(vec2 q) { ivec2 z = textureSize(scene, 0); return clamp(ivec2(vec2(q.x / S.x, 1. - q.y / S.y) * vec2(z)), ivec2(0), z - 1); }
-float near(vec2 q) { vec4 v = texelFetch(scene, cell(q), 0); return v.a < .004 ? 1. / 900. : 1. / max(.5, (v.g * 255. + v.b) / 255. * 800.); }      // one over the distance: it runs straight along every plane, however steeply seen
+float deep(ivec2 c) { vec4 v = texelFetch(scene, clamp(c, ivec2(0), textureSize(scene, 0) - 1), 0); return v.a < .004 ? 1. / 900. : 1. / max(.5, (v.g * 255. + v.b) / 255. * 800.); }      // one over the distance: it runs straight along every plane, however steeply seen
+float near(vec2 q) { return deep(cell(q)); }
 float tone(vec2 q) { return texture(scene, vec2(q.x / S.x, 1. - q.y / S.y)).r; }
 bool same(float a, float b) { return abs(a / b - 1.) < .13; }
 float room(vec2 p) { float side = smoothstep(.6, .85, clamp(p.x / S.x, 0., 1.)); return 1. - smoothstep(mix(fade.x, fade.z, side), mix(fade.y, fade.w, side), p.y / S.y); }
@@ -54,7 +55,7 @@ float cover(vec2 p, float w, float angle, float size, float lift, float gain) { 
 float line(vec2 p, float w) {                           // the pen: along every outline, on the nearer side, and thinner along ridges, eaves and corners; wide close by and fine far off
   if (w < 1. / 880.) return 0.;
   vec4 me = texelFetch(form, cell(p), 0); vec3 n = me.xyz * 2. - 1.; float r = pen * clamp(34. * w, .34, 1.), W[16], edge = 0., fold = 0.;
-  for (int i = 0; i < 16; i++) { float a = float(i) * .392699; W[i] = near(p + r * vec2(cos(a), sin(a))); }
+  for (int i = 0; i < 16; i++) { float a = float(i) * .392699; W[i] = me.a < .5 ? deep(cell(p) + ivec2(round(r * vec2(cos(a), sin(a)) * vec2(textureSize(scene, 0)) / S))) : near(p + r * vec2(cos(a), sin(a))); }      // on the ground as many cells to one side as to the other: uneven by one, far flat ground passed for an outline and turned black
   for (int i = 0; i < 16; i++) if (W[i] < w && W[i] + W[(i + 8) & 15] - 2. * w < -.035 * w) edge += 1.;
   if (me.a > .5) for (int i = 0; i < 12; i++) { float a = float(i) * .523599; vec2 q = p + r * .42 * vec2(cos(a), sin(a)); vec4 v = texelFetch(form, cell(q), 0); if (same(near(q), w) && (v.a < .5 || dot(normalize(v.xyz * 2. - 1.), normalize(n)) < .88)) fold += 1.; }
   return max(smoothstep(.03, .2, edge / 16.), .8 * smoothstep(.03, .22, fold / 12.)) * smoothstep(0., .5, texelFetch(scene, cell(p), 0).a) * room(p) * inn;
@@ -94,7 +95,7 @@ async function start() {
   }
   const seenBy = texture(2), facing = texture(3); hold = []; build(first); const pane = gl.createFramebuffer(), zed = gl.createRenderbuffer(); gl.disable(gl.BLEND); gl.depthFunc(gl.LEQUAL);
   const top = canvas.closest(".top") || canvas, stop = document.getElementById("street-stop");
-  let w = 0, h = 0, ratio = 1, share = 1, sw = 1, sh = 1, run = !still.matches, seen = true, gone = 40, stay = 0, frozen = false, age = still.matches ? 9 : 0, last = 0, slow = 0, turn = null, dip = null, bank = 0, aimX = 0, aimY = 0, sway = 0, nod = 0, pull = 0, held = null, alive = false;
+  let w = 0, h = 0, ratio = 1, share = 1, sw = 1, sh = 1, run = !still.matches, seen = true, gone = +canvas.dataset.start || 40, stay = 0, frozen = false, age = still.matches ? 9 : 0, last = 0, slow = 0, turn = null, dip = null, bank = 0, aimX = 0, aimY = 0, sway = 0, nod = 0, pull = 0, held = null, alive = false;
   function size() {
     const r = canvas.getBoundingClientRect(); w = Math.max(1, r.width); h = Math.max(1, r.height); ratio = Math.min(2, devicePixelRatio || 1) * (share < 0.6 ? 0.75 : 1); canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); clear(); const fine = share * (small ? ratio : Math.min(1.5, ratio)); sw = Math.round(w * fine); sh = Math.round(h * fine);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, seenBy); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, facing); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindRenderbuffer(gl.RENDERBUFFER, zed); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, sw, sh);
@@ -157,14 +158,14 @@ async function start() {
   }
   // the other cities: by hand from the row of names, or by itself after a while over each, unless the visitor saves data
   const STAY = 24, row = document.getElementById("towns"), words = document.getElementById("town-words"), note = document.getElementById("town-kind"); let cities = null, here = 0, busy = false, want = null, coming = null, picked = false; const been = [];      // where each town's flight was left
-  const mark = (i = here) => { for (const [j, b] of [...(row?.children || [])].entries()) { b.setAttribute("aria-pressed", String(j === i)); if (j !== i) b.style.removeProperty("--done"); } const b = row?.children[i]; if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;      // sideways only: scrollIntoView moved the whole page up to the row
+  const mark = (i = here) => { for (const [j, b] of [...(row?.children || [])].entries()) { b.setAttribute("aria-pressed", String(j === i)); if (j !== i) b.style.removeProperty("--done"); } const b = row?.children[i]; if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;      // sideways only, never the page
     };
   const tick = () => row?.children[here]?.style.setProperty("--done", Math.min(1, stay / STAY).toFixed(3));
   const tell = (i) => { const c = cities[i]; if (words) words.textContent = c.words; if (note) note.textContent = c.kind || "Measured."; const more = document.getElementById("town-more"); if (more) { more.hidden = !c.street; more.replaceChildren(...(c.street ? [Object.assign(document.createElement("a"), { href: c.street.href, textContent: c.street.words }), ` (${c.street.size}).`] : [])); } canvas.setAttribute("aria-label", c.label); };
   const said = (i) => document.dispatchEvent(new CustomEvent("okra:city", { detail: cities[i].name }));      // for the map further down the page
   let cover = null;                                        // where nothing may move: the city's first frame shows at once, over the flight, until its scene is here
   const lift = () => { cover?.remove(); cover = null; };
-  const land_ = (i, next) => { been[here] = gone % way.all; build(next); here = i; gone = been[i] ?? 40; turn = null; pull = sway = nod = bank = 0; stay = 0; };
+  const land_ = (i, next) => { been[here] = gone % way.all; build(next); here = i; gone = been[i] ?? cities[i].start ?? 40; turn = null; pull = sway = nod = bank = 0; stay = 0; };
   function travel(dt) {
     const d = Math.hypot(trip.b[0] - trip.a[0], trip.b[1] - trip.a[1]), whole = trip.leg === "up" ? UP : trip.leg === "down" ? DOWN : across(d); let u = trip.u + dt / whole;
     if (trip.leg === "map") { if (trip.next && !trip.built && u > 0.15) { land_(trip.to, trip.next); trip.built = true; } if (!trip.built) u = Math.min(u, 0.74); }      // it waits over the map until the next town is here

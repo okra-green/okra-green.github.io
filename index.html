@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="preload" href="/assets/fonts/plex-sans-400.woff2?v=24828974" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/plex-sans-600.woff2?v=90d9c226" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9eb0b800">
+<link rel="stylesheet" href="/assets/site.css?v=0a04ac8e">
 <title>EPC estimates for buildings without a certificate | OKRA</title>
 <meta name="description" content="OKRA estimates the energy performance of buildings without an energy performance certificate (EPC), from open data. Fourteen countries. Estimates, not certificates.">
 <meta name="robots" content="noindex,nofollow">
@@ -32,10 +32,10 @@
 <meta name="twitter:image:alt" content="Map of central Olomouc: buildings coloured by their most likely energy class, from green for A to red for G. Below it the words: Energy performance estimates for buildings without a certificate. Modelled estimates, not certificates.">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://okra-green.github.io/#website","url":"https://okra-green.github.io/","name":"OKRA","alternateName":"okra.green","inLanguage":"en-GB","publisher":{"@id":"https://okra-green.github.io/#organization"}},{"@type":"WebPage","@id":"https://okra-green.github.io/#webpage","url":"https://okra-green.github.io/","name":"EPC estimates for buildings without a certificate","isPartOf":{"@id":"https://okra-green.github.io/#website"},"about":{"@id":"https://okra-green.github.io/#organization"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://okra-green.github.io/olomouc-estimated-energy-class.png?v=e1e7e6b5","width":1200,"height":630},"inLanguage":"en-GB"},{"@type":"Organization","@id":"https://okra-green.github.io/#organization","name":"OKRA","url":"https://okra-green.github.io/","logo":"https://okra-green.github.io/okra-logo.png","description":"OKRA estimates the energy performance of buildings that have no energy performance certificate (EPC), from open data. The results are modelled estimates, not certificates.","contactPoint":[{"@type":"ContactPoint","name":"Maxim Oweyssi","email":"maxim@okra.green"},{"@type":"ContactPoint","name":"Jakub Červenka","email":"jakub@okra.green"}],"areaServed":[{"@type":"Country","name":"Czechia"},{"@type":"Country","name":"Slovenia"},{"@type":"Country","name":"Poland"},{"@type":"Country","name":"France"},{"@type":"Country","name":"Netherlands"},{"@type":"Country","name":"Croatia"},{"@type":"Country","name":"Hungary"},{"@type":"Country","name":"Serbia"},{"@type":"Country","name":"Montenegro"},{"@type":"Country","name":"Albania"},{"@type":"Country","name":"Moldova"},{"@type":"Country","name":"Romania"},{"@type":"Country","name":"Bulgaria"},{"@type":"Country","name":"Uzbekistan"}],"member":[{"@type":"Organization","name":"Leith Research","legalName":"Leith Research Limited","url":"https://www.leithresearch.org/","sameAs":"https://find-and-update.company-information.service.gov.uk/company/SC818800","identifier":{"@type":"PropertyValue","propertyID":"Company number (Scotland)","value":"SC818800"},"address":{"@type":"PostalAddress","streetAddress":"132/5 Easter Road","addressLocality":"Edinburgh","postalCode":"EH7 5RJ","addressCountry":"GB"}},{"@type":"Organization","name":"Alternative Pathways Lab","legalName":"Alternative Pathways Lab, s.r.o.","url":"https://apl.earth/","sameAs":"https://ares.gov.cz/ekonomicke-subjekty?ico=23605847","identifier":{"@type":"PropertyValue","propertyID":"IČO","value":"23605847"},"address":{"@type":"PostalAddress","streetAddress":"Na Petynce 142/136, Břevnov","addressLocality":"Praha 6","postalCode":"169 00","addressCountry":"CZ"}},{"@type":"Person","name":"Maxim Oweyssi","description":"Physicist by training who has developed building-stock models for the Czech Ministry of Finance.","email":"maxim@okra.green","image":"https://okra-green.github.io/img/team/maxim.jpg?v=3e280f65"},{"@type":"Person","name":"Jakub Červenka","description":"Economist who develops energy, climate and emerging risk models for banks and supervisors worldwide.","email":"jakub@okra.green","image":"https://okra-green.github.io/img/team/jakub.jpg?v=e31f2dca"}]}]}</script>
 <script type="module" src="/assets/okra.js?v=4d58aa3e"></script>
-<script type="module" src="/assets/flyby.js?v=172af11c"></script>
+<script type="module" src="/assets/flyby.js?v=f358697f"></script>
 <script type="module" src="/assets/cities.js?v=dffcd109"></script>
-<link rel="preload" as="image" href="/data/flyby/olomouc/first-small.webp?v=55afc1fb" media="(max-width:700px)" fetchpriority="high">
-<link rel="preload" as="image" href="/data/flyby/olomouc/first.webp?v=cc8efef5" media="(min-width:701px)" fetchpriority="high">
+<link rel="preload" as="image" href="/data/flyby/olomouc/first-small.webp?v=0709bfce" media="(max-width:700px)" fetchpriority="high">
+<link rel="preload" as="image" href="/data/flyby/olomouc/first.webp?v=6549b6cd" media="(min-width:701px)" fetchpriority="high">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -48,7 +48,7 @@
 <main id="main" tabindex="-1">
   <div class="top">
     <div class="sky"><div class="towns" id="towns" role="group" aria-label="Town of the flight"><button type="button" aria-pressed="true"><b>Olomouc</b><span>Czechia</span></button><button type="button" aria-pressed="false"><b>Zgorzelec</b><span>Poland</span></button><button type="button" aria-pressed="false"><b>Calais</b><span>France</span></button><button type="button" aria-pressed="false"><b>Maribor</b><span>Slovenia</span></button></div><button type="button" class="stop" id="street-stop" aria-label="Pause the flight" hidden></button></div>
-    <canvas id="flyby" data-cities="/data/flyby/cities.json?v=59be9be4" data-europe="/data/flyby/europe.bin?v=8da615e8" role="img" aria-label="A flight over Olomouc, printed as dots in olive and gold under a dark pen line" data-town="/data/flyby/olomouc/town.json?v=171f3086" data-bin="/data/flyby/olomouc/town.bin?v=8a25cedf" data-photo="/data/flyby/olomouc/photo.webp?v=19c13225" data-walls="/data/flyby/olomouc/walls.webp?v=55412df8" style="--first:url(/data/flyby/olomouc/first.webp?v=cc8efef5);--first-small:url(/data/flyby/olomouc/first-small.webp?v=55afc1fb)"></canvas>
+    <canvas id="flyby" data-cities="/data/flyby/cities.json?v=c86e4399" data-europe="/data/flyby/europe.bin?v=8da615e8" role="img" aria-label="A flight over Olomouc, printed as dots in olive and gold under a dark pen line" data-town="/data/flyby/olomouc/town.json?v=01425f50" data-bin="/data/flyby/olomouc/town.bin?v=8a25cedf" data-photo="/data/flyby/olomouc/photo.webp?v=19c13225" data-walls="/data/flyby/olomouc/walls.webp?v=55412df8" data-start="120" style="--first:url(/data/flyby/olomouc/first.webp?v=6549b6cd);--first-small:url(/data/flyby/olomouc/first-small.webp?v=0709bfce)"></canvas>
     <div class="hero-text">
       <h1>Energy performance estimates for buildings without a certificate</h1>
       <p class="lede">OKRA shows lenders, cities and investors how a mortgage book, a housing stock or a portfolio is likely to split by energy class, estimated from open data.</p>
@@ -91,7 +91,7 @@
       <p>A table with one row for each type and age of building, like this one.</p>
     </div>
 <figure class="ages" id="segments">
-  <p class="fig-title">In Olomouc, houses from before 1946 use about three times as much energy per m² as houses completed since 2007</p>
+  <p class="fig-title">In Olomouc, houses from before 1946 are estimated to use about three times as much energy per m² as houses completed since 2007</p>
   <div class="pair">
   <table><caption>Houses</caption>
     <thead><tr><th scope="col"><span class="vh">Completed</span></th><th scope="col">Average energy use, kWh per m² a year</th><th scope="col">In the worst classes, F or G</th></tr></thead>
@@ -100,7 +100,7 @@
       <tr><th scope="row">1946–1970<small>775 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:58.0%"></i><i class="band" style="left:40.0%;width:40.0%"></i></span><b>290</b><span class="vh"> (range of the average 200 to 400)</span></td><td class="worst"><span class="track"><i class="fill" style="width:65%"></i></span><b>65&nbsp;%</b></td></tr>
       <tr><th scope="row">1971–1990<small>717 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:46.0%"></i><i class="band" style="left:30.0%;width:34.0%"></i></span><b>230</b><span class="vh"> (range of the average 150 to 320)</span></td><td class="worst"><span class="track"><i class="fill" style="width:56%"></i></span><b>56&nbsp;%</b></td></tr>
       <tr><th scope="row">1991–2006<small>994 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:30.0%"></i><i class="band" style="left:20.0%;width:22.0%"></i></span><b>150</b><span class="vh"> (range of the average 100 to 210)</span></td><td class="worst"><span class="track"><i class="fill" style="width:35%"></i></span><b>35&nbsp;%</b></td></tr>
-      <tr><th scope="row">Since 2007<small>1,930 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:24.0%"></i><i class="band" style="left:16.0%;width:18.0%"></i></span><b>120</b><span class="vh"> (range of the average 80 to 170)</span></td><td class="worst"><span class="track"><i class="fill" style="width:21%"></i></span><b>21&nbsp;%</b></td></tr>
+      <tr><th scope="row">Since 2007<small>1,930 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:24.0%"></i><i class="band" style="left:16.0%;width:18.0%"></i></span><b>120</b><span class="vh"> (range of the average 80 to 170)</span></td><td class="worst"><span class="track doubt"><i class="fill" style="width:21%"></i></span><b>21&nbsp;%</b></td></tr>
     </tbody>
   </table>
   <table><caption>Blocks of flats</caption>
@@ -108,16 +108,16 @@
     <tbody>
       <tr><th scope="row">Before 1946<small>832 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:44.0%"></i><i class="band" style="left:28.0%;width:34.0%"></i></span><b>220</b><span class="vh"> (range of the average 140 to 310)</span></td><td class="worst"><span class="track"><i class="fill" style="width:65%"></i></span><b>65&nbsp;%</b></td></tr>
       <tr><th scope="row">1946–1970<small>474 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:30.0%"></i><i class="band" style="left:20.0%;width:20.0%"></i></span><b>150</b><span class="vh"> (range of the average 100 to 200)</span></td><td class="worst"><span class="track"><i class="fill" style="width:39%"></i></span><b>39&nbsp;%</b></td></tr>
-      <tr><th scope="row">1971–1990<small>271 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:24.0%"></i><i class="band" style="left:16.0%;width:18.0%"></i></span><b>120</b><span class="vh"> (range of the average 80 to 170)</span></td><td class="worst"><span class="track"><i class="fill" style="width:32%"></i></span><b>32&nbsp;%</b></td></tr>
-      <tr><th scope="row">1991–2006<small>115 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:26.0%"></i><i class="band" style="left:16.0%;width:18.0%"></i></span><b>130</b><span class="vh"> (range of the average 80 to 170)</span></td><td class="worst"><span class="track"><i class="fill" style="width:32%"></i></span><b>32&nbsp;%</b></td></tr>
-      <tr><th scope="row">Since 2007<small>272 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:22.0%"></i><i class="band" style="left:14.0%;width:16.0%"></i></span><b>110</b><span class="vh"> (range of the average 70 to 150)</span></td><td class="worst"><span class="track"><i class="fill" style="width:25%"></i></span><b>25&nbsp;%</b></td></tr>
+      <tr><th scope="row">1971–1990<small>271 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:24.0%"></i><i class="band" style="left:16.0%;width:18.0%"></i></span><b>120</b><span class="vh"> (range of the average 80 to 170)</span></td><td class="worst"><span class="track doubt"><i class="fill" style="width:32%"></i></span><b>32&nbsp;%</b></td></tr>
+      <tr><th scope="row">1991–2006<small>115 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:26.0%"></i><i class="band" style="left:16.0%;width:18.0%"></i></span><b>130</b><span class="vh"> (range of the average 80 to 170)</span></td><td class="worst"><span class="track doubt"><i class="fill" style="width:32%"></i></span><b>32&nbsp;%</b></td></tr>
+      <tr><th scope="row">Since 2007<small>272 buildings</small></th><td class="use"><span class="track"><i class="fill" style="width:22.0%"></i><i class="band" style="left:14.0%;width:16.0%"></i></span><b>110</b><span class="vh"> (range of the average 70 to 150)</span></td><td class="worst"><span class="track doubt"><i class="fill" style="width:25%"></i></span><b>25&nbsp;%</b></td></tr>
     </tbody>
   </table>
   </div>
   <figcaption class="notes">
     <span><b>Modelled estimates,</b> rounded, not certificates. The bar is the average of all buildings in the row. The average itself is 8 in 10 likely to lie inside the thin line. Energy use is the energy delivered to the building.</span>
     <span>A single house is less certain than its group: for one house of 1946–1970, 8 in 10 estimates lie between 110 and 520. Buildings without a reliable year of completion are left out.</span>
-    <span>Since 2007 almost no building has its middle estimate in class F or G. The shares shown there add up small chances: the range for a single building is wide.</span>
+    <span><i class="hatch"></i>Hatched: almost no building of these years is expected to be in class F or G. The share adds up the small chances left by each building's wide range.</span>
   </figcaption>
 </figure>
   </section>
@@ -127,7 +127,7 @@
       <h2>Olomouc, building by building</h2>
       <p>About 13,000 buildings, each with a probability for every energy class. The colour shows only the class of the middle estimate; the 3D map gives all seven chances. An estimate for one building is not a rating to rely on by itself: <span class="nb">its range is wide.</span></p>
     </div>
-<div class="maps" id="maps" role="group" aria-label="City of the map" data-list="/data/maps.json?v=0c9608ab" data-code="/assets/map.js?v=0d71a97c" hidden></div>
+<div class="maps" id="maps" role="group" aria-label="City of the map" data-list="/data/maps.json?v=d439f853" data-code="/assets/map.js?v=0d71a97c" hidden></div>
 <figure class="olo">
   <p class="scale" id="scale"><span>Energy class of the middle estimate</span><span class="run"><i class="kA">A</i><i class="kB">B</i><i class="kC">C</i><i class="kD">D</i><i class="kE">E</i><i class="kF">F</i><i class="kG">G</i></span><span class="run"><span>A is best</span><i class="kX" style="background:#c5dbea"></i><span>probably not heated</span><i class="kX" style="background:#8f7cc0"></i><span>hall</span></span></p>
   <div class="mapwrap in">
@@ -181,13 +181,13 @@
       <p>OKRA took 1,606 Croatian houses and flats with a public certificate and split them over energy bands, the steps on a scale of energy use per square metre. It did so twice: once by its estimates, once by the certificates. For a portfolio the two counts are close. For a single building the estimate stays uncertain.</p>
     </div>
 <div class="test" id="test">
-  <p class="fig-title">Gap between the estimates' count and the certificates' count, in homes per 100</p>
+  <p class="fig-title">Homes in 100 that would have to change band for the two counts to agree</p>
   <dl>
     <div><dt>for <b>primary energy</b>, which also counts what is lost before the energy reaches the building</dt><dd>6–7</dd></div>
     <div><dt>for <b>heating need</b>, the heat a building needs to stay warm</dt><dd>2</dd></div>
   </dl>
   <div class="notes">
-    <p>This is the difference between two counts, not the share of homes placed in the wrong band. That share is higher, because opposite errors cancel out in a count.</p>
+    <p>This compares two counts. It is not the share of homes placed in the wrong band. That share is higher, because opposite errors cancel out in a count.</p>
     <p>Both figures hold for Croatia only, and only after a small set of Croatian certificates had been added to the data behind the estimates. The delivered energy shown above for Olomouc has not been tested <span class="nb">this way.</span></p>
   </div>
 </div>
@@ -236,7 +236,7 @@
   <div class="key" id="key">
     <ul role="list">
       <li data-g="cz"><i class="c-cz"></i><b>Czechia:</b> building by building, each with its likely energy class and how sure that is.</li>
-      <li data-g="src"><i class="c-src"></i><b>Slovenia, Poland, France and the Netherlands:</b> public certificates and the rules behind them. Calais (France) and Zgorzelec (Poland) are estimated building by building.</li>
+      <li data-g="src"><i class="c-src"></i><b>Slovenia, Poland, France and the Netherlands:</b> public certificates and the rules behind them. Calais (France) and Zgorzelec (Poland) are estimated building by building. No estimates for Slovenia and the Netherlands are shown yet.</li>
       <li data-g="hr"><i class="c-hr"></i><b>Croatia:</b> segment tables, checked against 1,606 of its public certificates.</li>
       <li data-g="seg"><i class="c-seg"></i><b>Hungary, Serbia, Montenegro, Albania, Moldova, Romania and Bulgaria:</b> segment tables.</li>
       <li data-g="uz"><i class="c-uz"></i><b>Uzbekistan:</b> heating need only, for each type and age of building.</li>
