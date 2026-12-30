@@ -191,7 +191,7 @@ async function start() {
   }
   const onward = () => { stay = 0; if (!cities || cities.length < 2 || navigator.connection?.saveData) return; show((here + 1) % cities.length); };
   if (row && canvas.dataset.cities) fetch(canvas.dataset.cities).then((r) => r.json()).then((l) => {
-    cities = l; for (const [i, c] of l.entries()) { const b = document.createElement("button"), n = document.createElement("b"), s = document.createElement("span"); b.type = "button"; n.textContent = c.name; s.textContent = c.country || ""; b.append(n, s); b.addEventListener("click", () => show(i, true)); row.append(b); }
+    cities = l; for (const i of l.keys()) row.children[i]?.addEventListener("click", () => show(i, true));      // the buttons stand in the page already (scripts/site/flights.py)
     mark(); row.parentElement.hidden = l.length < 2;
   }).catch(() => {});
   function go() { if (!alive && seen) { alive = true; last = performance.now(); requestAnimationFrame(frame); } }
@@ -209,4 +209,4 @@ async function start() {
   canvas.style.opacity = getComputedStyle(canvas).opacity; canvas.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = ""; }));      // from where the pulse stands to full
   window.FLY = { to: (m) => { gone = m; turn = null; age = 9; go(); }, get all() { return way.all; }, get n() { return say.corners / 3; }, show, many: () => share, fps: () => slow, get trip() { return trip && { ...trip, next: !!trip.next }; }, pose: (leg, u) => { frozen = true; if (trip) Object.assign(trip, { leg, u }); draw(); } };
 }
-start().catch((e) => { canvas?.classList.add("failed"); console.warn("flight: " + e); });
+start().catch((e) => { canvas?.classList.add("failed"); const sky = document.querySelector(".sky"); if (sky) sky.hidden = true; console.warn("flight: " + e); });
