@@ -101,7 +101,7 @@ async function start() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, pane); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, seenBy, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, facing, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, zed); draw(); go();      // at once: a canvas of a new size is black until it is drawn
   }
   const heading = () => { const e = way.at(gone), a = way.at(gone + 24 + e[3] * 1.1); return Math.atan2(a[0] - e[0], a[1] - e[1]); };      // low in a street it looks to the next bend, high up further ahead
-  const slope = () => { const e = way.at(gone), a = way.at(gone + 18), t = Math.min(1, Math.max(0, (e[3] - 9) / 40)); return -0.04 + t * (small ? 0.3 : 0.27) - Math.atan2(a[2] - e[2], 18) * 0.35; };
+  const slope = () => { const e = way.at(gone), a = way.at(gone + 18), t = Math.min(1, Math.max(0, (e[3] - 9) / 40)); return -0.04 + t * (small ? 0.3 : 0.27) - Math.min(0, Math.atan2(a[2] - e[2], 18)) * 0.35; };      // going down it looks further down; going up it keeps the town in the picture
   const soft = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const middle = () => (w > 900 ? [w * 0.74, h * 0.34] : [w / 2, h * 0.38]);      // on a wide page beside the headline, not behind it
   const UP = 1.5, DOWN = 1.9, across = (d) => 2.3 + Math.min(1.5, d / 900);      // seconds out of a town, into the next, and over the map in between
