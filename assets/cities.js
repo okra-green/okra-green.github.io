@@ -13,7 +13,7 @@ if (row && figure) {
     head.textContent = i ? `${city.name}, building by building` : first.title;
     intro.innerHTML = i ? city.words : first.words;
     if (city.src) {
-      wrap.dataset.src = city.src; wrap.dataset.other = city.other; wrap.dataset.otherSaid = city.otherSaid; delete wrap.dataset.pick;
+      wrap.dataset.src = city.src; wrap.dataset.other = city.other; wrap.dataset.otherSaid = city.otherSaid; wrap.dataset.cold = city.cold || ""; wrap.dataset.coldSaid = city.coldSaid || ""; delete wrap.dataset.pick;
       canvas.setAttribute("aria-label", city.label);
       next.querySelector("noscript")?.remove();
       const paper = next.querySelector("img.paper"); paper.src = city.still;
