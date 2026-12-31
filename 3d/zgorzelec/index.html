@@ -4,69 +4,133 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zgorzelec in 3D: modelled energy estimates</title>
 <style>
-  :root { --ink: #0f0f14; --paper: #fbfaf6; --line: #0f0f1422; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-  canvas:active { cursor: grabbing; }
-  canvas:focus-visible { outline: 3px solid #3a6ea5; outline-offset: -3px; }
+  :root { --ink: #0f0f14; --paper: #fbfaf6; --olive: #5e6539; --deep: #474c2a; --ochre: #bf943a; --muted: #efede6; --soft: #555b6b; --line: #d9d5cb; --panel: #fbfaf6f0; --shadow: 0 2px 12px #0f0f141f;
+    --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --g: 16px; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  [hidden] { display: none !important; }
+  canvas#map { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas#map:active { cursor: grabbing; }
+  canvas#map:focus-visible { outline: 3px solid var(--ochre); outline-offset: -3px; }
+  #still { position: fixed; inset: 0; background: var(--paper); pointer-events: none; transition: opacity .3s; }
+  #still img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #still.gone { opacity: 0; }
   #cross { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; background: linear-gradient(var(--ink), var(--ink)) center / 18px 2px no-repeat, linear-gradient(var(--ink), var(--ink)) center / 2px 18px no-repeat; }
-  #cross[hidden] { display: none; }
-  .top, .key { background: #fbfaf6d9; backdrop-filter: blur(6px); border-radius: 10px; }
-  .top { position: fixed; left: 12px; top: 12px; padding: 8px 14px 10px; max-width: min(400px, calc(100vw - 40px)); box-sizing: border-box; pointer-events: none; }
-  h1 { font-size: 18px; margin: 0; font-weight: 600; }
-  .top p { margin: 2px 0 0; color: #55555c; font-size: 12.5px; }
-  .top p .slim { display: none; }
-  .tools { position: fixed; right: 16px; top: 16px; display: flex; gap: 8px; }
-  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; background: #ffffffd9; overflow: hidden; }
-  button { font: inherit; border: 0; background: none; padding: 7px 13px; cursor: pointer; color: inherit; }
-  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  button:focus-visible { outline: 2px solid #3a6ea5; outline-offset: -2px; }
-  .key { position: fixed; left: 12px; bottom: 12px; padding: 7px 14px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100vw - 230px); box-sizing: border-box; }
-  .key i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-  #tip { position: fixed; right: 16px; top: 66px; width: 300px; max-height: calc(100vh - 150px); overflow: auto; background: #fffffff2; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 13px; box-sizing: border-box; }
-  #tip[hidden] { display: none; }
-  #tip h2 { font-size: 15px; margin: 0 24px 2px 0; }
-  #tip p { margin: 6px 0; }
-  #tip .big { font-size: 26px; font-weight: 600; line-height: 1.2; margin: 6px 0 0; }
-  #tip .soft { color: #55555c; }
-  #tip .sure { margin: 0 24px 4px 0; font-size: 12px; }
-  .seg[aria-label="Colour by"]::before { content: "Colour by"; padding: 7px 2px 7px 11px; color: #55555c; }
-  #close { position: absolute; right: 6px; top: 6px; padding: 4px 10px; }
-  .stack { display: flex; height: 8px; border-radius: 3px; overflow: hidden; margin: 8px 0 3px; }
-  .nums { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; }
-  details { position: fixed; right: 16px; bottom: 14px; max-width: min(460px, calc(100vw - 32px)); font-size: 12px; background: #fffffff2; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; }
-  details[open] { max-height: 60vh; overflow: auto; }
-  summary { cursor: pointer; }
-  details[open] { z-index: 3; background: #fff; }
-  @media (min-width: 761px) { details[open] { bottom: 84px; max-height: calc(100vh - 230px); } }      /* above the key, which can take two lines */
-  .key .ramp { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .key .ramp i { width: 20px; height: 13px; border-radius: 0; margin: 0 -5px 0 0; } .key .ramp i:last-of-type { margin-right: 0; }
-  .key .pale i { margin-right: 0; border-radius: 0; } .key .pale i:last-of-type { margin-right: 5px; }
-  #fail, #wait { position: fixed; inset: 45% 10% auto; text-align: center; font-size: 15px; line-height: 1.6; }
-  .seg[inert] { opacity: .55; } .off :is(.seg, .key, #cross) { display: none; }
-  @media (max-width: 760px) {
-    .top p { font-size: 12px; } .top p .wide { display: none; }
-    .top:has(select) h1 { position: absolute; clip-path: inset(50%); }            /* the box of towns says the name */
-    .seg[aria-label="Colour by"] { display: none; }
-    .top { right: 12px; max-width: none; padding-bottom: 12px; }                 /* the buttons stand in the panel, in rows (the script moves them) */
-    .top .tools { position: static; flex-wrap: wrap; justify-content: flex-start; max-width: none; margin-top: 8px; gap: 7px; pointer-events: auto; }
-    .top .tools button { padding: 7px 8px; }
-    .top p .slim { display: inline; }
-    #tip { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 46vh; z-index: 2; background: #fff; }
-    body:has(#tip:not([hidden])) :is(.key, details) { visibility: hidden; }
-    .key { bottom: 52px; max-width: calc(100vw - 24px); }
-    details { left: 8px; right: 8px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: -1px; }
+  button, a.btn { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-width: 44px; min-height: 44px; padding: 0 12px; box-sizing: border-box; touch-action: manipulation; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
+  .panel, .top .home, #citybtn, .tabs, .top .seg, #keybtn, #info, #zoom button { background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
+
+  .top { position: fixed; left: calc(var(--g) + var(--l)); right: calc(var(--g) + var(--r)); top: calc(var(--g) + var(--t)); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
+  .top > *, .top .tools > * { pointer-events: auto; }
+  .top { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: start; }
+  .top .home { display: flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; border-radius: 12px; padding: 0 14px; font-weight: 600; text-decoration: none; color: var(--deep); white-space: nowrap; }
+  .tools { grid-column: 2; display: flex; gap: 8px; min-width: 0; pointer-events: none; }
+  .top:not(:has(.home)) .tools { grid-column: 1 / -1; }
+  .banner { grid-column: 1 / -1; justify-self: start; padding: 4px 8px; border-radius: 6px; background: #ffd23f; color: #000; font-weight: 700; font-size: 12px; }
+  #soon { grid-column: 1 / -1; justify-self: start; margin: 0; padding: 4px 10px; border-radius: 99px; font-size: 12px; background: var(--panel); border: 1px solid var(--line); }
+  .top .seg { display: flex; border-radius: 12px; padding: 1px; flex: none; }
+  .top .seg button { min-height: 44px; border-radius: 10px; }
+  .top .seg button[aria-pressed="true"] { background: var(--olive); color: #fff; }
+  .seg[inert] { opacity: .55; }
+  .tabs { display: flex; border-radius: 12px; padding: 1px; }
+  .tabs a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--ink); text-decoration: none; border-radius: 10px; }
+  .tabs a:hover { background: var(--muted); }
+  .tabs a[aria-current] { font-weight: 600; box-shadow: inset 0 -3px var(--olive); border-radius: 0; }
+  #citybtn { display: none; height: 48px; border-radius: 12px; font-weight: 600; }
+
+  #bar { position: fixed; left: calc(var(--g) + var(--l)); right: calc(var(--g) + var(--r)); bottom: calc(var(--g) + var(--b)); display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  #keybtn { display: flex; align-items: center; gap: 4px; border-radius: 12px; height: 46px; font-size: 12px; white-space: nowrap; }
+  #keybtn i { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; font-style: normal; font-weight: 600; font-size: 12px; flex: none; }
+  #keybtn i.dot { width: 14px; height: 14px; margin-left: 10px; }
+  #keybtn.tight { gap: 2px; padding: 0 8px; } #keybtn.tight i:not(.dot) { width: 20px; font-size: 11px; } #keybtn.tight .kk { margin-left: 4px; }
+  #keybtn .mod { font-weight: 600; margin-right: 4px; } #keybtn .kk { margin-left: 8px; color: var(--deep); font-weight: 600; }
+  #info { border-radius: 99px; height: 46px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  #info b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; font: 700 12px/1 Georgia, serif; }
+  #zoom { position: fixed; right: calc(var(--g) + var(--r)); bottom: calc(var(--g) + var(--b) + 58px); display: flex; flex-direction: column; gap: 6px; }
+  #zoom button { width: 46px; height: 46px; border-radius: 12px; font-size: 20px; padding: 0; }
+  #north span { display: inline-block; }
+  #hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--g) + var(--b) + 58px); margin: 0; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 8px 14px; border-radius: 99px; background: var(--ink); color: var(--paper); font-size: 13px; text-align: center; pointer-events: none; transition: opacity .4s; }
+  #hint.gone { opacity: 0; }
+
+  .sheet { position: fixed; z-index: 3; top: calc(var(--g) + var(--t)); right: calc(var(--g) + var(--r)); width: 360px; max-height: calc(100% - 2 * var(--g) - var(--t) - var(--b) - 64px); box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 16px 16px 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); animation: in .22s ease-out; }
+  .sheet:focus { outline: none; }
+  @keyframes in { from { opacity: 0; transform: translateY(16px); } }
+  .sheet .x { position: sticky; float: right; top: -10px; margin: -10px -10px 0 0; font-size: 24px; line-height: 1; padding: 0; width: 44px; background: var(--paper); border-radius: 50%; }
+  .grab { display: none; width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: -8px auto 8px; }
+  .sheet h2 { font-size: 20px; line-height: 1.25; margin: 0 40px 4px 0; font-weight: 600; }
+  .sheet h3 { font-size: 14px; margin: 18px 0 2px; font-weight: 600; }
+  .sheet p { margin: 8px 0; }
+  .sheet .soft { color: var(--soft); }
+  .sheet .sure { margin: 0 44px 4px 0; font-size: 12px; }
+  .sheet .lead { font-size: 16px; line-height: 1.4; }
+  .sheet .big { font-size: 26px; font-weight: 600; line-height: 1.2; margin: 6px 0 0; }
+  .klass { display: flex; align-items: center; gap: 14px; margin: 10px 0; }
+  .klass b { font-size: 16px; }
+  .tile { display: flex; align-items: center; justify-content: center; flex: none; width: 64px; height: 64px; border-radius: 8px; font-size: 40px; font-weight: 600; line-height: 1; box-sizing: border-box; }
+  .tile.long { font-size: 24px; }
+  .tile.dashed { border: 3px dashed var(--ink); }
+  .nums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 12px; margin: 10px 0; }
+  .nums .col { display: flex; align-items: flex-end; height: 36px; margin-bottom: 3px; }
+  .nums i { display: block; width: 100%; border-radius: 3px 3px 0 0; }
+  #more { display: none; position: sticky; bottom: -12px; width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-weight: 600; color: var(--deep); box-shadow: 0 -8px 12px var(--paper); }
+  .sheet.full #more { position: static; }
+  #modes { display: flex; gap: 4px; margin: 12px 0 4px; } #modes button { flex: 1; border: 1px solid var(--line); border-radius: 10px; } #modes button[aria-pressed="true"] { background: var(--olive); color: #fff; }
+  #pin { position: fixed; left: 0; top: 0; width: 26px; height: 34px; margin: -34px 0 0 -13px; pointer-events: none; }
+  #key { display: block; }
+  #key > span { display: block; position: relative; padding: 5px 0 5px 28px; min-height: 18px; }
+  #key > span > i { position: absolute; left: 0; top: 6px; width: 18px; height: 18px; border-radius: 4px; }
+  #key > span:not(:has(i)) { padding-left: 0; }
+  #key > span.ramp, #key > span.pale { padding-left: 0; }
+  #key .ramp i, #key .pale i { position: static; display: inline-block; width: 20px; height: 16px; vertical-align: -3px; }
+  #key .ramp i:first-of-type { margin-left: 6px; } #key .ramp i:last-of-type, #key .pale i:last-of-type { margin-right: 6px; }
+  #cities { clear: both; list-style: none; margin: 8px 0; padding: 0; }
+  #cities a { display: flex; align-items: center; gap: 12px; min-height: 64px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+  #cities img { width: 56px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--muted); flex: none; }
+  #cities b { display: block; font-size: 16px; font-weight: 600; } #cities small { display: block; font-size: 12px; color: var(--soft); min-height: 1em; }
+  #cities .on { margin-left: auto; color: var(--olive); font-size: 20px; }
+  #walk { display: flex; align-items: center; min-height: 48px; font-weight: 600; }
+  #src-body a { display: inline-block; min-height: 24px; }
+  details { display: none; }
+
+  #wait, #fail { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100vw - 40px); box-sizing: border-box; margin: 0; padding: 10px 16px; border-radius: 12px; text-align: center; font-size: 15px; line-height: 1.6; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  #wait { pointer-events: none; overflow: hidden; }
+  #wait::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--done, 0) * 1%); background: var(--olive); }
+  #fail .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  #fail .btn { display: inline-flex; align-items: center; border-radius: 8px; background: var(--olive); color: #fff; text-decoration: none; }
+  .off :is(.seg, #keybtn, #zoom, #cross, #hint) { display: none; }
+
+  @media (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
+    :root { --g: 8px; }
+    .tabs, #zoom { display: none; }
+    #citybtn { display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 8px; }
+    .tools { justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+    .top .home { width: 48px; padding: 0; font-size: 0 !important; }
+    .top .home::before { content: "\2190"; font-size: 20px; }
+    .top .seg button { padding: 0 8px; }
+    #skin { margin-left: auto; }
+    #keybtn { gap: 2px; padding: 0 10px; min-width: 0; }
+    #keybtn i.dot, #keybtn .dots { display: none; }
+    #info { width: 46px; padding: 0; justify-content: center; }
+    #info span { position: absolute; clip-path: inset(50%); }
+    #bar { gap: 6px; }
   }
-  .tools { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 440px); }
-  .seg[hidden] { display: none; }
-  .tools select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #ffffffd9; color: inherit; }
-  .banner { display: block; margin-top: 6px; padding: 4px 8px; border-radius: 6px; background: #ffd23f; color: #000; font-weight: 700; font-size: 12.5px; }
-  .three { width: 100%; border-collapse: collapse; margin: 6px 0; } .three td { padding: 1px 0; vertical-align: top; } .three td + td { text-align: right; white-space: nowrap; }
-  #tip .nums { grid-template-columns: repeat(7, 1fr); }
-  @media (max-width: 760px) { .tools { justify-content: flex-start; max-width: calc(100vw - 40px); right: 12px; } #tip .nums { font-size: 10px; } }
+  @media (max-width: 760px) and (orientation: portrait), (max-width: 500px) {
+    .sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 80vh; max-height: 80dvh; border-width: 1px 0 0; border-radius: 20px 20px 0 0; padding: 16px calc(16px + var(--r)) calc(20px + var(--b)) calc(16px + var(--l)); }
+    .grab { display: block; }
+    #tip:not(.full) { max-height: max(38vh, 280px); padding-bottom: calc(12px + var(--b)); }
+    #tip:not(.full) .more { display: none; }
+    #more { display: block; }
+    body.sheet-on :is(#bar, #hint) { visibility: hidden; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) { .sheet { top: calc(var(--g) + 56px); bottom: var(--g); width: min(340px, 50vw); max-height: none; } #citybtn { flex: 0 1 200px; } #skin { margin-left: 0; } }
+  @media (max-width: 359px) { #keybtn .mod, #keybtn .kk { display: none; } #keybtn i { width: 18px; height: 18px; } .top .seg button { min-width: 40px; padding: 0 6px; } }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } #still, #hint { transition: none; } }
+  .three { width: 100%; border-collapse: collapse; margin: 6px 0; } .three td { padding: 2px 0; vertical-align: top; } .three td + td { text-align: right; white-space: nowrap; }
+  .sheet .nums { grid-template-columns: repeat(7, 1fr); }
 @font-face{font-family:IBM Plex Sans;font-weight:400;font-display:swap;src:url(/assets/fonts/plex-sans-400.woff2?v=24828974) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:IBM Plex Sans;font-weight:400;font-display:swap;src:url(/assets/fonts/plex-sans-400-ext.woff2?v=c23e9877) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:IBM Plex Sans;font-weight:600;font-display:swap;src:url(/assets/fonts/plex-sans-600.woff2?v=90d9c226) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:IBM Plex Sans;font-weight:600;font-display:swap;src:url(/assets/fonts/plex-sans-600-ext.woff2?v=2e84f56d) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}html body{font-family:"IBM Plex Sans",system-ui,sans-serif}button[aria-pressed="true"]{background:#5e6539;color:#fff}input[type=range]{accent-color:#5e6539}a{color:#474c2a}.home{display:inline-flex;align-items:center;min-height:32px;font-size:14px;font-weight:600;text-decoration:none;color:#474c2a;pointer-events:auto}.home:hover{text-decoration:underline}</style>
 <meta name="description" content="Every building of Zgorzelec in 3D with its modelled energy use. Modelled estimates, not certificates.">
 <meta property="og:title" content="Zgorzelec in 3D: modelled energy estimates">
@@ -74,62 +138,142 @@
 </head>
 <body>
 <canvas id="map" tabindex="0" role="application" aria-label="Map of the city's buildings, coloured by their modelled energy. Arrow keys move, plus and minus zoom, Shift with the arrows turns, Enter reads the building in the middle."></canvas>
-<div class="top"><a class="home" href="/#map-zgorzelec">← OKRA</a><h1>Zgorzelec</h1><p>Modelled energy estimates, not certificates. <span class="wide">Drag to move, scroll to zoom, right-drag to turn. Click a building.</span><span class="slim">Tap a building.</span></p><p id="soon" role="status" hidden></p></div>
+<div id="still" style="background:url(data:image/webp;base64,UklGRlwBAABXRUJQVlA4IFABAADQCQCdASowADAAPt1kqk6opaQiKrVcARAbiWcA0cOpqxM1GrEoCoSbbxX9m3Gx9+ZLVyW1KXUUntpOghYSGOTkTB91a1gp4O/ABnIIKr+Mbccs83TASxgA/pRvpnmi7wE6/wYCms78PeKXj77/r5Vwx7gGAegX+ly9HZFKFUqp+QmtjA4a7ZZPuRE75lPxICb9A9G6b3HBwKk4TdYYVaSyHscLkE4HKt2F/BoU2GtsNZJLpKL139tSEB3hPcz0mvWtFlVQv0lA+3Gk120N6PI+kfeeYBg4c7yNEuXYNWEx8949ECOjbWsVWjGwRiiEEmAJ2g+a/6EMGSjfZpMfM1msWwLpRsHOh5LBVg2QB+GVAQWr6Owr0qLhAG1i8JYZItJg+NCzhvXmjoigqTrnIzq0Sk6ENH2LWfhnZKbQycR9m7CXtOtsJJx49m6QJ4IAAAA=) center/cover #fbfaf6"><img src="/img/zgorzelec-centre.svg" alt=""></div>
+<div class="top"><a class="home" href="/#map-zgorzelec">← OKRA</a><h1 class="sr">Zgorzelec</h1>
 <div class="tools">
-  <select aria-label="Town" onchange="location.href = this.value"><option value="../zgorzelec/index.html" selected>Zgorzelec</option><option value="../calais/index.html">Calais</option><option value="../maribor/index.html">Maribor</option><option value="/3d/olomouc/">Olomouc</option></select>
+  <select aria-label="Town" hidden><option value="../zgorzelec/index.html" selected>Zgorzelec</option><option value="../calais/index.html">Calais</option><option value="../maribor/index.html">Maribor</option><option value="/3d/olomouc/">Olomouc</option></select>
   <div class="seg" role="group" aria-label="View"><button data-view="0" aria-pressed="false">2D</button><button data-view="1" aria-pressed="true">3D</button></div>
   <div class="seg" role="group" aria-label="Surface" id="skin" hidden><button data-skin="0" aria-pressed="false">Colours</button><button data-skin="1" aria-pressed="true" title="The aerial photo on the roofs and the ground, the colours on the walls">Photo</button></div>
-  
 </div>
+<p id="soon" hidden></p></div>
 <div id="cross" hidden></div>
-<div id="tip" hidden><button id="close" aria-label="Close">×</button><div id="say" aria-live="polite"></div></div>
-<div class="key" id="key"></div>
-<details><summary>About and sources</summary><p>Every figure is a modelled estimate from public data, never a certificate. The figures are interim. Energy is in kWh per m² of floor area a year. Home figures follow Poland's national method. The figures for halls, churches and the like, also inside a wide range, follow another country's method.</p><p>The calculation in force in Poland gives no class. The colour is the modelled primary energy, in seven steps that each hold about a seventh of the town's estimated homes. These are not energy classes and do not compare between towns. The steps are small beside the doubt about any single home: 8 in 10 estimates of a typical one lie between 84 and 584 kWh/m². The colours order the middle estimates and say no more. A home's figures are estimated from similar buildings with energy certificates in other countries. Offices, shops, schools, hotels and health buildings are calculated by the same method with their own use, a building that is part flats in two parts. No such building with a certificate abroad can be calculated in full, so their walls, windows and heating are those of homes of their age and size, which makes them less certain than homes. Halls, churches and other buildings have no estimate. Their figures, where there are any, are published averages from another country with a rough range, partly assumed. Where no use is recorded, the answer is wide, and the colour is only the likeliest answer, by the uses recorded for buildings of its size nearby. Such a colour is in no count of homes. No building is left out for want of a figure.</p><p>The building shapes are models too. With the photo on, roofs and ground show the aerial photo; a wall shows it faintly under its colour where an aerial photo shows that side. <span id="how"></span> 3 of 7,545 buildings have no 3D shape yet and are drawn as their outline.</p><p>Building shapes, heights and aerial photo: GUGiK PZGiK open geodata (free for any use; attribution to GUGiK). Published data as of December 2026, changed by OKRA. OKRA works with public energy certificate registers, among others those of Slovenia (with building records of GURS, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), Poland (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>), the Netherlands, France (ADEME, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>, files of December 2026) and Croatia. Sources also include: NASA POWER (climate); Statistics Poland (GUS), national census 2021 (years of construction); Czech Green Building Council and Czech Banking Association, TOP 15 % report, 2024 (published averages for buildings that are not homes).</p><p><a href="/#sources">All sources</a> · <a href="/#contact">Something wrong about a building? Write to us</a> · <a href="/#privacy">Privacy</a></p></details>
+<svg id="pin" viewBox="0 0 26 34" aria-hidden="true" hidden><path d="M13 33C13 33 2 20 2 12a11 11 0 1 1 22 0c0 8-11 21-11 21z" fill="#0f0f14" stroke="#fbfaf6" stroke-width="2.5"/><circle cx="13" cy="12" r="4.5" fill="#bf943a"/></svg>
+<p id="hint" hidden></p>
+<div id="zoom"><button id="north" aria-label="Turn north up"><span><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0l6 12H2z" fill="currentColor"/><path d="M8 20l6-8H2z" fill="none" stroke="currentColor"/></svg></span></button><button id="closer" aria-label="Zoom in">+</button><button id="further" aria-label="Zoom out">−</button></div>
+<div id="bar"><button id="keybtn" aria-haspopup="dialog" aria-label="What the colours mean"></button><button id="info" aria-haspopup="dialog" aria-label="About and sources"><b aria-hidden="true">i</b><span>About and sources</span></button></div>
+<div class="sheet" id="tip" role="dialog" aria-label="Building" tabindex="-1" hidden><div class="grab"></div><button class="x" id="close" aria-label="Close">×</button><div id="say" aria-live="polite"></div><button id="more" aria-expanded="false">More</button></div>
+<div class="sheet" id="sheet-key" role="dialog" aria-label="What the colours mean" tabindex="-1" hidden><div class="grab"></div><button class="x" aria-label="Close">×</button><h2>What the colours mean</h2><p id="keyintro"></p><p>Walls with a photo carry their class as a band at the top and the foot.</p><div id="key"></div><p class="soft">Modelled estimates, not certificates.</p></div>
+<div class="sheet" id="sheet-src" role="dialog" aria-label="About and sources" tabindex="-1" hidden><div class="grab"></div><button class="x" aria-label="Close">×</button><h2>About and sources</h2><div id="src-body"></div></div>
+<div class="sheet" id="sheet-city" role="dialog" aria-label="Choose a city" tabindex="-1" hidden><div class="grab"></div><button class="x" aria-label="Close">×</button><h2>Choose a city</h2><ul id="cities"></ul></div>
+<details><summary>About and sources</summary><p>Every figure is a modelled estimate from public data, never a certificate. The figures are interim. Energy is in kWh per m² of floor area a year. Home figures follow Poland's national method. The figures for halls, churches and the like, also inside a wide range, follow another country's method.</p><p>The calculation in force in Poland gives no class. The colour is the modelled primary energy, in seven steps that each hold about a seventh of the town's estimated homes. These are not energy classes and do not compare between towns. The steps are small beside the doubt about any single home: 8 in 10 estimates of a typical one lie between 84 and 584 kWh/m². The colours order the middle estimates and say no more. A home's figures are estimated from similar buildings with energy certificates in other countries. Offices, shops, schools, hotels and health buildings are calculated by the same method with their own use, a building that is part flats in two parts. No such building with a certificate abroad can be calculated in full, so their walls, windows and heating are those of homes of their age and size, which makes them less certain than homes. Halls, churches and other buildings have no estimate. Their figures, where there are any, are published averages from another country with a rough range, partly assumed. Where no use is recorded, the answer is wide, and the colour is only the likeliest answer, by the uses recorded for buildings of its size nearby. Such a colour is in no count of homes. No building is left out for want of a figure.</p><p>The building shapes are models too. With the photo on, roofs and ground show the aerial photo; a wall shows it faintly under its colour where an aerial photo shows that side. <span id="how"></span> 3 of 7,545 buildings have no 3D shape yet and are drawn as their outline.</p><p>Building shapes, heights and aerial photo: GUGiK PZGiK open geodata (free for any use; attribution to GUGiK). Published data as of December 2026, changed by OKRA. OKRA works with public energy certificate registers, among others those of Slovenia (with building records of GURS, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), Poland (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>), the Netherlands, France (ADEME, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>, files of December 2026) and Croatia. Sources also include: NASA POWER (climate); Statistics Poland (GUS), national census 2021 (years of construction); Czech Green Building Council and Czech Banking Association, TOP 15 % report, 2024 (published averages for buildings that are not homes).</p><p>Walls with a photo carry their class as a band at the top and the foot. Street photos: dasza on Mapillary, CC BY-SA 4.0.</p><p><a href="/#sources">All sources</a> · <a href="/#contact">Something wrong about a building? Write to us</a> · <a href="/#privacy">Privacy</a></p></details>
 <p id="wait">Loading the map…</p>
 <p id="fail" hidden></p>
-<script type="application/json" id="d-photo">{"to":[0.0020016256203665003,0.0001084379154429401,3.507350943808999,-0.00039032982511593323,3.737066421407235e-06,6.8944030460001786e-06,-0.00010865694793693626,0.001997588190086098,6.775234629296091,7.459129521823328e-06,0.00019555917349469543,7.997810652843361e-07],"size":[8,14],"lean":[3,36,-3,33,-3,33,0,33,0,33,-3,27,3,24,3,24,9,12,9,12,9,12,9,12,9,12,9,12,-3,15,3,-18,15,-30,6,21,6,21,0,-21,-12,-18,-12,-18,36,36,6,-30,-6,-30,36,33,-3,15,9,18,-6,36,12,-36,36,21,9,-33,6,-33,-3,-36,-6,15,-12,27,0,-21,3,15,0,-36,0,-36,-3,-36,9,27,-3,30,9,-12,6,27,9,30,6,27,6,27,6,30,6,27,6,21,6,21,6,21,6,21,6,21,9,27,6,27,-3,0,9,27,9,33,9,33,12,27,21,36,15,36,-3,-36,-12,-18,3,-27,6,-9,0,-36,3,-24,-3,30,-9,-12,-9,27,0,-9,-3,30,0,21,-36,3,6,18,-36,3,-36,3,-36,3,0,-36,3,-36,0,-9,-6,18,-6,24,0,-27,3,-24,0,-24,-3,-36,0,-27,9,-33,-3,27,6,18,6,27,-30,12,6,21,-3,-9,-3,15,-3,15,-3,30,6,-36,-3,-18,6,3,-6,-27,-15,15,-3,-9,-3,-9,-3,-18,-3,24,-6,21,21,36,30,24,36,27,24,36,21,24,24,24,21,36,27,36,27,12,-3,15,-6,15,-6,15,-3,12,-3,12,15,36,9,33,9,33,15,36,9,33,-3,21,-6,27,-6,27,0,33,0,33,0,33,-3,33,6,36,3,36,0,36,-9,21,0,24,-3,-36,3,-33,-6,9,-9,30,9,27,0,0,9,-18,0,3,-15,15,-15,18,-9,-15,6,-30,-3,30,3,-36,3,12,-6,-36,-6,-9,0,-36,18,-12,33,-12,0,-30,3,15,0,-33,-18,12,-21,12,3,18,36,6,-6,9,-3,24,12,-3,3,12,6,12,3,9,9,9,-33,3,-36,3,0,0,0,0,-9,33,3,-30,0,-21,12,21,12,24,6,-36,-6,30,0,30,3,-27,15,-12,15,-12,-3,6,3,-12,0,27,3,-33,0,-36,0,-24,15,-30,-3,-33,0,15,3,12,3,24,0,-9,-9,30,-6,15,-6,-27,-9,-18,21,-18,-6,30,0,15,0,15,0,15,0,18,3,-36,-3,15,-3,15,3,-15,6,-18,0,9,-12,18,15,-36,0,18,0,-24,-12,-12,-33,-12,36,36,-12,-24,-3,24,3,-9,-3,24,3,33,3,33,3,33,-3,33,-3,33,-3,33,0,-3,33,18,9,12,9,12,-6,15,-9,21,27,-18,6,36,3,21,12,36,3,36,18,36,6,-24,3,24,-9,21,3,3,-3,30,0,12,0,12,-6,33,-6,33,-3,27,-9,24,12,-9,3,-15,0,-15,0,24,3,24,6,27,15,27,3,27,6,21,6,27,-3,12,-3,6,-6,30,3,33,3,-6,3,-6,-12,-18,18,-36,-3,9,15,-18,0,-9,9,33,-36,36,18,36,-6,27,30,36,21,36,24,36,24,36,21,33,24,36,24,36,6,-33,3,-27,0,24,3,15,3,12,9,9,0,-21,0,-21,0,-21,9,-24,12,30,9,27,-6,-9,-6,-9,-15,-30,30,-24,36,21,6,0,9,30,-3,-30,9,27,9,27,9,27,15,36,12,36,18,36,18,36,18,36,18,36,18,36,18,36,12,36,12,36,12,15,-6,18,3,-21,0,-24,3,12,9,-33,-3,21,0,24,9,-30,-27,30,15,-6,-9,30,3,-36,36,36,-6,21,-6,24,-9,21,-3,15,-6,-21,-3,12,24,-15,-3,27,15,-36,3,-24,3,-24,0,21,-3,15,3,-6,3,-30,18,-36,18,-33,-3,12,0,24,-3,33,9,27,-3,27,-15,36,-6,33,-6,27,-12,-36,-12,-36,-3,12,-3,15,-3,15,-3,12,-3,12,-3,12,-3,12,-3,12,-6,15,-6,15,-3,12,21,0,-36,9,-33,9,-33,-36,-3,9,-3,36,-3,27,0,-27,-24,-9,-15,-24,-6,0,-12,-27,-3,-18,24,-24,0,-36,15,-27,6,21,12,12,-24,-12,-3,21,6,27,-9,27,9,30,0,27,-6,9,12,33,0,9,3,24,-3,36,21,-21,6,21,0,-33,0,-30,3,-21,0,-21,3,-27,0,-30,6,18,3,-3,18,-3,-15,-27,21,-33,-9,33,3,-9,-6,12,0,21,-3,30,36,33,15,-33,-6,0,3,-36,0,-33,21,-27,-3,-33,12,-9,-6,27,-9,27,21,-36,18,-36,-9,-12,-6,33,3,-33,36,21,-3,-21,9,27,0,-18,0,-15,-6,27,-9,27,-9,30,0,15,0,15,-6,15,0,24,6,-30,9,21,-6,21,-9,24,-9,27,-9,27,-9,27,-6,30,0,-27,12,12,-9,-6,0,-21,-3,9,-3,6,0,3,3,36,3,36,-3,15,-3,15,36,27,3,30,3,27,3,27,-3,27,3,27,-6,27,-3,27,-3,27,-3,27,-6,33,0,24,6,27,6,27,6,27,9,27,6,27,6,27,9,24,18,21,9,24,9,24,3,24,0,33,0,30,0,-15,0,-15,-6,33,-3,24,-3,33,3,-30,9,36,6,36,12,36,12,36,-3,24,-3,-18,9,-12,-33,-36,-12,-36,36,36,12,-15,-24,-36,-3,-27,6,-15,3,15,-3,9,-3,21,15,-12,24,36,27,36,12,27,15,27,-6,21,-6,27,3,21,6,21,0,24,0,27,0,27,-3,30,-3,30,-3,30,3,21,3,24,3,21,-3,27,-9,6,-3,27,0,30,6,27,6,27,6,27,-9,24,-9,21,-6,21,-9,24,3,36,3,0,3,-30,3,-15,21,-21,0,-15,0,-21,6,21,0,-36,-3,12,-9,24,9,30,-18,-27,-6,-36,18,36,21,36,0,-21,0,24,21,-36,21,-36,21,-36,6,24,6,24,-12,27,9,24,9,21,-3,30,-6,9,-3,30,-3,15,-15,-24,21,-30,-9,-21,-21,-30,-21,-30,3,15,-9,-15,-3,15,6,-9,-3,24,-3,27,9,27,12,30,12,30,9,30,6,27,-3,21,-6,27,-6,27,9,21,9,12,3,12,-6,27,-3,21,-3,-30,-36,6,18,-36,18,-36,18,-33,-3,-21,0,0,0,-9,-3,21,3,-21,6,12,-3,27,0,12,-6,-15,-3,24,-3,18,0,-30,-18,-18,3,-3,-9,-15,-12,24,-9,24,3,33,-3,33,-3,33,-3,33,0,33,0,24,3,9,9,12,9,12,9,12,9,12,3,15,-3,24,0,12,0,12,-6,27,-12,24,0,15,0,15,-6,30,-6,30,12,-21,12,-21,-3,15,6,-30,18,-33,-36,-36,-36,-36,-15,15,-6,15,-21,-33,-3,18,9,-30,0,12,15,24,12,-33,6,27,9,-36,18,-30,3,-24,6,-9,6,18,-3,18,-6,24,-3,-36,6,9,3,-24,6,-30,12,-36,6,-36,-21,18,21,-33,-27,12,-3,12,-3,12,3,12,12,-21,0,24,-9,33,0,21,15,-6,6,-24,-3,0,27,-12,9,-9,15,-12,18,-24,3,12,3,12,3,12,0,9,3,12,9,24,-9,-30,-6,15,-6,30,15,-27,12,-27,9,-27,0,15,0,9,3,-18,9,-27,-9,27,-12,15,9,-18,6,3,-6,-15,-3,-18,-6,24,-6,30,15,9,6,12,3,-36,-6,21,0,21,-3,24,-6,18,-3,21,-3,24,-27,-36,6,15,0,12,-21,12,-3,15,-30,6,-6,-27,3,-36,-9,36,18,-33,-9,9,12,36,18,36,18,36,-3,27,-3,24,0,24,9,24,9,24,9,24,18,21,9,24,12,36,9,30,-3,30,-3,30,6,-36,6,-30,3,-9,3,-12,36,18,3,-36,0,-36,-15,-30,36,36,0,-36,0,-36,15,27,6,-12,12,-27,18,36,12,36,9,-27,6,30,12,-18,12,-21,-6,33,6,27,9,21,9,21,9,21,9,21,9,21,9,18,18,36,18,36,21,36,21,36,21,36,24,36,21,36,0,-21,0,-21,-12,30,-6,27,-3,30,-6,27,15,-9,15,-12,-36,21,3,0,12,-9,-3,30,0,-33,3,-27,-3,21,3,0,-6,-24,-9,30,-9,27,-6,30,-36,-18,6,24,6,24,0,27,-3,-3,-9,-27,-6,-30,-36,12,0,12,-3,9,-6,18,0,36,-27,-33,-6,9,-3,-12,27,36,-3,12,-6,27,-6,15,-9,18,12,-27,3,-27,0,-30,-6,-30,-3,27,-9,30,-6,33,3,-9,-3,-6,-3,3,-12,-24,6,0,-9,15,9,-18,-3,30,21,30,-9,21,3,-6,-6,27,-12,-30,21,36,21,33,15,-24,18,-24,6,-30,-6,-9,-15,-24,-9,-12,0,-15,12,-6,-6,33,0,21,0,27,6,21,-9,-12,12,-6,-3,-18,30,-33,6,-21,-12,-9,0,-30,-12,-18,27,-33,12,36,12,36,15,36,18,36,12,36,3,36,3,36,3,36,3,36,6,36,12,36,12,36,18,36,6,36,-9,24,-6,21,-6,24,-30,36,-3,3,-6,18,-9,24,0,-36,-12,27,-6,12,-9,27,0,-27,0,-27,9,27,9,27,9,27,3,-3,3,-3,0,-15,-12,27,-6,30,-6,30,21,30,0,27,15,36,6,36,0,36,12,36,15,-15,-9,-15,-9,0,0,21,-3,33,-6,-36,9,15,6,21,3,-12,9,15,6,15,24,-18,-12,0,36,-24,-6,9,-6,15,-3,-36,36,-21,0,-30,-6,27,0,-9,3,-27,-3,18,0,27,-6,24,-3,27,-3,24,-6,30,-3,18,-12,-27,-12,-36,3,-6,3,-33,-18,-21,18,-18,0,9,15,-36,-6,-9,-9,36,30,21,12,-15,18,-6,6,-33,-9,24,0,30,6,-6,0,-27,-3,30,3,18,6,-33,3,-27,6,-33,6,12,3,-15,27,-15,12,-30,-6,21,3,-27,-27,6,-6,-24,3,-30,6,-33,3,-15,-6,27,3,-15,0,3,-3,24,-6,21,18,-21,-3,-12,-3,-12,9,-3,-15,-27,18,-21,12,21,30,-12,9,24,-12,27,-6,27,-6,24,0,9,3,12,3,24,3,-15,-9,24,-3,21,21,-21,-3,33,-12,-24,12,-18,6,24,9,21,-3,-9,-6,15,-3,27,-3,30,-3,27,-3,30,-36,9,36,33,3,-30,0,-24,-9,33,-6,33,0,0,9,-18,-6,-21,-3,33,-9,-15,-9,-12,18,-15,-15,-24,9,-36,0,-33,-3,9,-3,9,-36,3,27,6,3,-30,-6,24,0,-27,-3,9,9,-24,0,-27,-3,-27,30,-24,-12,30,21,-33,-9,24,0,-6,-18,3,9,18,6,30,-3,36,-18,-21,-9,27,-3,24,-3,15,-6,24,-15,-27,6,-3,0,24,-24,33,0,9,0,18,-3,33,18,36,-3,-36,-12,3,0,24,3,21,21,-36,-21,-27,-18,-24,0,-3,-3,-33,-6,-18,0,3,3,24,9,30,36,30,21,-6,3,24,-3,12,-6,-18,0,0,6,-30,-3,21,9,21,-6,-9,-9,-27,-12,-24,-3,24,0,18,0,18,0,0,0,-18,12,12,-3,15,-6,24,12,-30,3,-3,6,12,-3,9,0,-18,-9,24,-6,-21,-3,-18,-3,15,-6,-36,-6,30,-12,18,-3,3,15,-33,-30,-36,-6,30,-6,30,9,27,-6,-36,0,21,12,-12,-6,24,-30,12,24,-36,-9,15,-3,30,-3,-36,-3,-36,3,-36,-24,-9,9,24,6,-30,0,-21,9,21,-6,6,15,-21,6,-18,0,3,-3,-36,-3,-36,-3,-36,-6,-36,6,15,-6,30,0,-24,-12,18,-15,18,3,-3,0,-18,6,-18,15,-15,6,-36,-9,18,6,18,-6,12,0,-24,3,-24,3,-24,36,36,6,-36,-3,-15,0,9,0,30,-36,-36,-12,-18,-6,15,-9,21,-6,24,3,24,3,9,15,-12,6,-30,-3,-36,3,-30,-6,33,-3,-33,3,27,-3,18,-30,12,6,12,-6,24,-21,12,-18,12,-9,27,-9,15,3,-6,3,-6,6,24,15,24,36,36,-3,33,-9,-18,0,24,-15,-21,-3,9,6,18,9,30,9,30,-3,-24,15,9,-9,-33,6,-36,15,24,9,-9,6,-12,3,-6,6,-9,33,33,0,-18,6,-21,-3,-33,-12,36,6,-12,3,-36,-9,-27,-6,33,-24,6,21,-12,36,36,-6,9,0,-18,0,-18,6,-18,-3,-15,-6,-15,0,9,0,12,0,12,-3,-15,12,-27,9,15,0,-33,12,-33,0,-9,0,-21,3,-9,9,-6,0,-24,9,30,9,27,3,18,0,18,9,-9,-6,-21,0,9,3,21,6,21,3,24,3,-6,-3,-18,0,-9,33,36,-9,-12,9,-27,-3,18,-12,-36,3,15,-3,27,6,21,9,21,0,27,3,36,-3,-18,-3,-21,-3,30,9,27,0,-21,0,-21,-3,-18,0,-18,-3,-18,-6,21,3,-24,21,-33,24,-21,6,21,6,21,6,6,0,3,-18,-12,6,-36,0,0,3,-21,-3,9,9,-27,6,-36,-9,6,-6,27,-6,33,-3,27,-18,-33,0,30,-9,33,-9,33,9,33,0,30,15,-12,12,-12,-3,24,9,-30,9,30,-3,-18,-3,-30,9,30,9,30,-3,-33,0,0,-3,18,-15,-36,3,-24,3,-33,-6,33,-6,33,24,-33,18,-24,30,-33,-3,33,-9,-15,15,-12,6,21,6,21,6,21,-3,6,0,-18,0,18,-3,15,-9,12,-3,30,15,36,6,30,21,36,-6,-27,-6,27,9,30,15,-12,-3,-15,-9,33,-6,24,-3,21,18,36,0,9,3,-36,0,-36,9,3,-6,15,-3,27,-3,36,9,12,-12,18,-6,9,-3,9,3,12,-6,-36,30,36,36,9,-3,24,-3,24,3,-6,3,-15,15,15,0,12,3,-30,-3,12,0,-9,21,0,-9,27,-9,18,0,15,3,0,-9,21,-6,-24,0,-21,0,-21,0,-21,-9,36,-6,15,-6,15,36,36,24,-36,12,-33,18,36,-9,36,-3,12,-6,27,12,-36,12,-36,9,30,9,-33,0,-33,3,-33,-27,27,-9,24,-3,-18,-9,27,6,27,18,-33,-6,24,0,-27,0,-24,-12,21,9,-12,-3,12,6,-33,-3,21,-3,24,-6,0,-6,-27,-6,-27,-6,-30,15,-30,30,18,-3,-18,-18,-27,3,0,-3,12,6,24,-9,24,36,36,-15,-12,15,-12,0,-27,-3,-27,24,36,-3,30,-3,-30,-6,30,-9,33,-6,36,-6,-12,-9,30,-3,36,-9,-36,9,-21,-3,-24,-6,0,-9,12,-3,-24,9,-27,12,9,9,9,-3,15,-6,15,0,27,-6,27,-6,-9,0,-21,-3,27,-3,27,-3,27,-12,30,-6,21,6,21,3,24,-15,33,-9,0,3,-12,36,36,6,-3,-6,21,9,27,9,30,9,30,9,30,3,-36,9,18,6,21,3,-33,15,-18,-6,15,0,-33,12,-33,12,-36,0,-33,36,36,-36,9,-3,-18,12,-21,3,-9,0,-27,36,15,3,-33,9,30,-6,15,3,24,-12,18,-9,-12,-3,27,12,-24,6,-6,6,-6,3,-15,0,-12,-9,21,3,-36,-3,0,-12,-18,6,0,3,0,-6,-3,-6,18,-36,36,-6,21,-6,21,18,36,18,27,-15,-36,15,-21,-6,-30,0,-9,6,-3,-9,21,-9,21,-3,15,-3,15,-3,21,3,-30,0,-24,-6,24,-9,21,-27,-12,-3,-24,-9,21,-6,36,3,-21,-3,27,0,27,-3,27,-3,27,0,27,-3,27,3,27,-3,27,-3,24,0,24,0,24,3,12,3,12,-3,-15,6,-27,0,-15,0,-15,6,-27,12,-6,12,-3,-3,36,12,-30,9,27,0,9,-3,-36,0,12,3,-30,0,21,-36,9,-15,-33,15,-12,-3,-12,-12,-15,12,-30,0,24,3,0,0,15,0,15,-6,15,-9,30,-3,18,-9,24,0,0,3,0,0,24,-3,-12,-3,-18,-3,-18,0,-18,0,-21,-3,-21,6,-9,6,-12,0,-18,0,-18,3,-6,0,-21,0,-18,3,-3,15,-21,3,18,36,12,36,12,36,12,36,36,33,21,0,24,6,21,6,21,0,-18,15,36,9,30,9,33,-36,36,12,36,-9,-18,9,-27,3,-30,-9,24,-9,24,-18,-24,6,24,9,21,3,0,6,-12,36,36,0,-21,0,-21,0,-21,0,-21,-6,33,6,24,-12,27,9,21,9,21,0,-21,-9,-36,0,-21,-33,0,-3,30,-3,9,-6,27,6,-9,6,-15,-3,3,12,-15,6,0,-3,-3,-3,21,0,30,-3,33,0,12,12,30,6,12,-3,15,-9,21,-6,21,-3,21,3,-15,18,-21,18,-21,18,-21,-36,36,36,18,-6,-21,-6,-21,-6,-24,24,-18,9,-24,-3,33,-6,27,-6,27,0,12,3,15,3,15,9,-33,21,-36,-30,-6,-30,-6,3,-33,3,-33,0,-27,3,-30,3,-30,3,-30,0,-33,0,-33,3,-30,-6,30,-9,33,9,-27,3,-36,3,12,-3,15,-9,-12,18,-15,-9,33,0,-24,-3,12,-3,-33,-3,21,-9,24,0,-12,0,-24,0,-12,-9,-30,6,-27,0,36,6,-15,3,-6,0,0,0,27,6,6,-12,-18,3,-3,3,0,-3,30,6,-3,-6,18,-3,-24,0,-27,6,-30,3,-36,3,-27,3,-36,36,36,0,0,0,0,-6,12,-6,12,-6,12,-6,12,-6,12,-6,12,-6,12,-6,12,-3,6,12,36,12,36,9,33,36,36,36,36,18,36,18,36,9,33,18,36,18,36,18,33,3,-18,9,21,9,21,6,21,6,21,0,12,18,6,9,30,-36,36,12,36,12,36,15,30,9,30,9,30,18,36,18,36,15,36,6,24,9,30,-15,33,12,27,9,27,12,27,-15,33,18,30,-9,33,0,-3,-3,36,-9,27,-9,27,-9,27,-6,27,-6,27,-6,27,-6,27,-6,27,-6,27,9,27,-3,21,-3,21,-9,21,0,15,0,-30,3,-24,-9,33,18,-36,-9,-36,-3,-24,12,18,0,-15,3,12,-6,33,12,9,-6,27,33,36,0,9,9,24,0,27,30,-12,-6,24,3,-24,9,-33,0,-36,3,-33,-9,24,-6,21,-3,9,12,-36,-9,-36,-12,27,-15,27,6,6,-30,-24,-12,-15,-3,18,9,-30,-6,-27,-6,15,-3,18,3,-15,33,36,-36,-36,0,-27,9,-36,-3,-30,3,-30,15,9,6,33,0,-30,0,27,-3,-18,0,12,-3,12,36,24,-9,27,-9,27,-12,27,-9,27,3,-3,15,12,0,21,-12,-15,-12,18,3,21,9,-30,-3,6,3,-33,3,-30,9,-24,12,-18,9,-21,-3,33,0,-27,-6,30,-3,9,0,6,6,-9,9,12,0,9,9,21,3,21,3,21,3,12,0,12,-6,-15,-6,-18,36,-24,6,9,6,24,6,24,0,33,6,30,-3,-33,-3,-12,9,-30,18,3,-3,27,12,33,-27,-36,-36,36,-36,18,-12,-12,-9,27,-9,30,3,15,3,-36,-6,27,-6,30,-6,27,3,-18,6,-18,3,-6,15,-30,0,-6,9,-27,-18,-18,18,-24,-27,6,6,-27,24,36,0,-15,0,3,3,-36,0,-21,0,-21,-3,-27,3,36,0,12,-3,12,-3,12,3,9,6,12,3,9,3,9,6,15,6,27,6,27,-6,30,-6,30,9,21,9,21,-36,36,3,0,0,0,3,-3,12,-15,9,30,9,30,9,33,21,36,24,36,12,36,12,36,12,36,0,27,6,27,6,27,12,30,-6,15,-6,30,-12,27,0,21,-9,24,-9,24,-3,30,6,-27,6,-27,-6,12,0,3,12,30,12,-36,-6,30,36,36,6,27,6,30,3,36,-24,18,-3,-18,9,-18,-6,36,-3,-33,3,-15,15,-27,-3,33,3,12,3,12,-18,-27,6,-21,0,30,6,24,18,-21,15,-36,-9,24,-6,27,6,0,6,-3,-3,21,-3,33,3,-21,0,-21,36,18,3,-33,12,-12,9,27,0,-3,-15,-12,6,24,9,0,3,-21,-9,-12,9,12,21,-6,3,-27,0,-36,0,-36,36,36,0,21,15,-30,15,24,-6,30,0,27,-6,15,3,-36,-15,-15,6,-12,6,-3,3,15,-3,24,9,-3,6,-3,-6,18,0,-18,-12,27,3,-3,15,-15,6,-6,3,-15,6,-18,9,-33,-36,3,3,24,-3,-36,-3,-18,6,30,36,18,33,24,-3,-27,0,-24,36,36,0,-30,-12,12,30,36,-3,3,15,-9,-36,36,9,33,9,33,-6,27,-6,27,18,36,15,36,18,36,9,36,9,30,-36,36,36,30,9,30,9,30,15,33,15,33,12,33,15,30,12,36,12,36,12,36,12,36,12,36,9,30,18,36,18,36,18,36,9,-24,-3,24,0,27,3,27,-15,-21,-3,30,12,21,12,21,0,27,-21,33,6,-27,15,-12,3,-6,-18,-21,-9,6,9,-3,-9,-9,3,-9,0,-36,6,24,-6,12,0,27,-6,24,0,24,0,9,3,0,3,-9,-36,36,-6,18,-6,18,6,-6,-9,21,-15,-15,21,-6,15,-6,15,-36,-36,-36,-9,27,-3,27,-6,27,-9,27,-3,9,3,-30,0,-27,-3,30,-3,30,-3,33,12,-12,3,-30,-3,27,3,-3,9,12,27,36,27,36,12,27,15,30,15,27,12,27,12,27,-6,27,-3,18,9,21,9,21,9,21,9,30,9,30,9,30,15,30,12,-21,9,33,9,36,9,33,9,33,15,36,9,30,9,30,-6,30,9,-33,9,-30,-3,33,3,24,15,-12,15,-9,9,24,-3,6,-3,3,0,0,9,21,9,21,9,21,9,21,9,21,-3,24,-3,27,-3,18,-3,27,-9,27,-3,33,-3,30,0,0,18,36,-36,36,0,-15,-3,15,-6,24,-9,21,15,-21,15,-21,12,-21,-3,27,0,30,15,27,18,27,18,30,18,30,18,27,18,27,18,27,-15,-30,-3,-12,-9,24,-3,18,-6,21,-3,30,-6,33,-3,30,-3,36,-3,33,0,0,-9,36,-12,30,-9,36,-9,36,-9,33,21,36,21,36,21,36,21,36,9,30,3,-27,-6,15,0,24,-3,-24,6,-9,-3,-18,-3,36,3,-18,-3,-18,15,-24,9,-15,12,-18,0,-21,12,-33,-3,3,3,-33,-3,33,18,-24,3,-36,3,-15,12,-30,-9,-18,-9,-15,3,-30,-12,-36,3,-15,12,-36,-24,-24,9,6,6,6,-6,30,-3,15,-6,21,-6,27,0,-21,12,12,-3,9,0,12,9,-33,-9,-12,-3,33,0,-21,6,-15,6,-15,-36,33,3,0,3,21,6,27,6,24,-24,-21,3,-33,6,9,15,-12,-3,12,-3,27,-6,30,-15,-24,-36,-36,-9,-15,0,-33,3,-24,3,-9,6,0,-18,-30,-12,-18,-6,30,-12,24,-15,33,36,36,3,-36,-3,33,3,-30,-3,9,9,-33,-9,-6,6,21,3,21,6,21,6,21,0,24,0,27,-12,30,-3,30,0,-21,-9,12,18,27,-6,30,-6,27,-3,27,12,-33,15,-33,6,-6,-3,15,3,-3,9,21,0,21,3,27,-30,9,-6,-9,3,-3,-6,-21,-3,30,6,-6,-12,21,-3,-18,-3,21,0,24,6,-9,3,-12,18,-18,-9,-36,0,12,9,-30,-6,15,-12,24,0,24,-3,18,-6,21,24,-33,0,-9,0,12,0,-21,-12,-15,3,-30,3,-36,6,-36,3,-36,-3,-30,-36,30,9,30,9,30,9,30,9,30,9,30,6,-30,15,12,-6,33,-6,30,0,-6,0,-18,0,-6,9,-12,6,27,6,27,3,27,-30,3,9,-36,6,-30,18,-33,15,-33,12,-9,18,27,18,27,18,27,21,36,21,33,18,33,18,33,-36,36,18,27,27,36,-15,-36,18,30,18,30,27,36,18,36,-3,33,-6,30,-15,33,-12,33,15,30,6,30,6,30,-15,33,9,21,21,36,-6,27,9,9,9,18,9,18,9,18,0,-15,-15,-27,-18,-27,-18,-27,-15,-27,-15,-24,-9,33,24,36,21,36,21,36,18,21,9,21,0,24,-15,36,-9,21,-6,21,0,21,36,36,3,24,36,27,27,36,36,27,27,30,15,36,15,36,12,36,12,36,36,36,36,36,0,-27,9,-36,9,-33,9,-33,0,-30,3,-30,3,-33,0,-27,0,-30,3,-30,-3,-15,-3,-15,0,-18,0,-18,0,-18,0,0,0,-15,0,-15,-3,-12,3,0,-3,-18,15,36,21,36,0,27,3,27,0,27,12,-36,-6,36,9,33,9,33,9,33,9,33,9,36,9,33,0,-18,9,33,9,33,9,33,9,33,9,30,15,-24,18,36,12,36,-6,36,-21,-18,0,12,-12,-30,-9,24,-3,21,-3,24,-3,21,6,24,3,27,-12,36,-9,-33,-3,30,12,-30,-12,36,0,3,-36,-36,9,-21,6,-9,0,-30,-6,-9,3,18,0,18,6,27,-3,12,0,-9,-15,18,-6,-27,-3,-18,21,-33,0,-36,-3,24,-6,-15,-9,24,-6,24,12,27,-12,33,-9,-15,3,-36,-9,27,9,27,3,-3,-6,-36,6,-36,3,-3,-9,24,-12,36,-6,33,-6,33,-6,33,-6,33,-9,27,-6,27,-6,27,-6,27,-6,27,12,-21,-6,30,-9,24,9,27,-15,15,3,21,-3,15,0,-3,-3,18,-3,21,-3,21,-6,-3,0,0,-3,9,-3,0,-15,-24,-3,27,-3,36,36,36,-3,-36,0,-30,21,-24,-15,-24,-12,-24,-15,-24,33,-12,36,24,0,-18,3,24,3,24,12,12,-21,-24,-6,-18,0,-27,-3,33,15,36,-3,12,0,12,0,15,-6,-36,-6,27,-6,27,3,-33,12,15,9,-36,0,-15,0,-15,0,-15,0,-15,9,-12,9,-12,9,-12,6,24,12,21,3,24,3,27,6,27,3,27,3,27,3,24,0,24,0,24,0,24,0,24,0,9,0,9,9,-27,21,-33,6,27,3,-27,9,-24,0,21,-3,21,-15,15,21,-21,0,12,-3,-27,-6,-24,0,-33,9,30,6,0,3,-6,-3,33,-33,-36,-36,-36,9,-18,-24,-27,-9,-18,-12,-21,12,12,6,21,30,-24,-9,33,3,-9,0,-21,0,24,6,21,9,15,18,-30,-3,12,-9,30,-9,-12,15,36,0,21,0,21,3,27,3,24,-27,24,-6,30,9,12,-3,12,-3,12,-9,27,3,21,-3,33,-3,27,-3,30,-3,18,0,33,-6,33,-12,36,9,-18,21,36,12,36,12,36,15,36,9,21,9,21,15,-18,36,-21,33,-6,-6,-36,-36,12,-6,27,3,-3,24,0,-30,-6,3,27,12,36,0,-3,0,-24,-15,-21,27,36,27,36,30,36,0,15,0,15,0,15,0,15,0,15,0,15,0,15,0,15,0,12,0,12,0,-9,0,-9,3,-12,3,-12,3,-6,3,-6,3,-6,15,27,0,0,-27,27,-12,30,-6,24,-6,24,-6,18,-6,21,-3,15,-9,21,-6,6,3,0,0,-3,-12,36,0,-21,-6,-33,0,33,0,33,9,-15,-6,9,-12,18,-6,27,-3,27,3,-15,3,15,9,12,0,9,-3,27,-3,27,6,-30,3,-36,3,9,-12,18,21,-27,27,-3,-30,-36,18,-21,18,-27,18,-27,0,27,-3,9,3,-30,-9,30,6,18,21,-3,36,-36,3,21,9,21,9,12,12,-30,9,-30,9,-30,9,-30,9,-30,-27,-27,6,-36,-9,27,-6,33,-9,30,3,-36,-9,24,-6,27,-9,24,12,21,12,33,9,30,12,36,12,27,18,21,18,21,15,24,18,21,24,18,18,21,9,21,9,21,9,21,9,21,-6,30,-9,30,-6,30,-9,30,-9,30,12,-36,12,-36,12,-36,3,27,12,-36,-6,-12,-9,-18,-9,-18,-3,3,0,6,3,30,-3,33,0,33,3,-30,12,-36,12,-36,3,27,-6,-36,-3,-36,-3,33,-3,33,-3,30,-12,-18,-3,33,3,15,-27,-36,36,36,36,-18,-36,36,-6,18,-6,24,-3,18,18,-9,24,36,36,36,6,-30,6,-30,6,-30,-3,-24,-3,-27,3,-24,-6,-36,9,-9,6,30,0,-24,-3,-27,9,21,9,21,9,21,9,21,9,21,9,21,9,21,6,24,6,24,6,24,6,24,6,33,6,24,-6,15,-6,15,-6,15,-15,33,0,12,3,-33,-30,6,-30,6,3,27,6,24,-3,15,-3,15,6,27,9,-33,3,-30,-6,33,-3,24,12,21,0,9,3,24,3,24,-6,15,0,-9,3,-9,3,-9,3,-9,0,15,0,21,15,-12,0,-21,0,-21,0,-18,0,-18,6,-12,18,-36,12,-36,-21,-27,-21,-36,9,-36,-18,-18,3,-24,-6,-36,-36,3,12,-30,-3,-27,0,-27,0,27,0,-24,0,-9,0,36,-12,24,12,-6,-3,12,-6,21,6,-9,12,24,12,21,36,-27,-9,18,-6,12,0,27,3,24,-6,27,-3,-33,9,21,-3,-3,-6,9,-3,3,-6,15,6,-9,6,27,-12,27,-3,30,0,15,-3,-24,6,-36,3,-15,-6,15,-6,15,-9,36,21,30,-9,-18,-3,33,-6,30,-9,-33,-9,27,-3,30,3,-36,6,-33,-9,-33,12,-36,-6,-36,-33,6,15,15,12,-33,15,18,12,-33,-3,27,-3,30,-6,6,-9,9,-9,9,3,0,-3,33,0,-21,-3,27,12,-15,3,-21,-27,-36,36,-18,-30,-36,-3,-15,-6,-18,0,-9,3,3,0,-21,18,6,0,3,3,-36,-3,-36,3,-18,-9,-18,9,-27,0,-24,-3,15,6,36,36,6,36,36,-6,30,-6,27,6,15,6,15,-12,-18,-12,-18,-12,-18,-15,-15,9,6,3,12,6,-24,12,36,12,36,0,-33,-9,33,-9,15,-6,15,-6,21,9,-24,-12,21,-9,21,-9,21,3,-36,0,-12,-24,30,-6,21,9,27,-3,9,-6,15,-12,-24,12,36,-15,-36,-6,-27,-6,-36,-6,30,-9,33,-6,21,-3,30,6,-33,3,12,-6,15,-6,15,-3,30,-3,30,-3,27,-6,3,-9,18,-9,-24,-6,-9,-18,-27,-3,12,-3,12,-3,30,-3,30,-3,15,18,-21,3,30,0,27,-21,30,0,30,0,30,-15,33,12,36,3,36,6,36,15,36,15,36,12,36,9,36,12,36,12,36,15,36,15,36,12,36,12,36,-6,27,-3,27,6,24,6,24,12,21,12,21,9,21,3,21,12,21,3,21,12,21,3,-27,0,-27,-6,15,-3,-18,-27,27,9,21,30,12,0,24,0,24,-3,24,-15,-21,-15,-24,-9,27,-6,21,-9,-15,-12,-15,3,-18,3,-3,-3,12,-3,12,-3,24,-12,24,6,-36,3,-3,36,-27,-3,30,-6,18,-6,27,6,-36,-3,27,0,18,-6,33,9,-12,18,24,12,-27,-12,-24,-6,24,6,24,-6,-9,9,-12,-3,-24,-6,-27,3,-9,24,36,9,18,-6,-36,-6,-33,-6,12,-9,24,-6,15,-33,3,-36,-36,-3,-36,-3,-36,-6,0,0,0,3,-3,0,0,0,-3,3,-3,0,-3,3,-3,3,-3,0,-3,3,-3,3,-3,-3,6,-3,27,24,-6,-3,-36,-3,30,3,24,-9,27,-36,30,6,12,6,-33,-6,24,3,24,-12,30,-9,27,-21,21,0,12,6,30,-12,-24,-3,21,0,-33,9,-27,3,-36,-3,15,0,12,0,15,21,-36,-3,36,6,-27,-12,-27,-3,30,6,-33,30,24,-9,-12,-18,-15,-6,-9,0,-12,3,-6,0,3,0,-3,36,30,12,18,15,-36,3,27,-12,27,9,30,12,9,0,18,0,36,-6,33,-3,30,12,-15,12,-33,33,-3,9,-33,9,-15,36,24,-6,-36,12,-36,-3,27,9,30,3,-12,0,-21,-24,9,-12,30,-3,21,-3,24,-36,-36,3,-36,0,9,18,-21,0,12,-6,-36,15,-6,12,12,12,-6,-6,-36,-3,-12,6,-6,0,-33,6,-15,-3,-18,36,-12,-9,6,-3,9,6,21,0,27,3,-36,3,-3,6,-6,12,-27,-6,-21,9,33,0,-18,0,-15,0,-15,18,-18,18,-18,-15,15,-9,30,-3,24,-12,-36,-9,-36,15,36,12,36,12,36,12,36,-6,24,21,30,21,33,3,-27,3,-27,12,30,-6,-3,0,-3,-12,-24,-6,12,3,15,3,15,6,-12,-18,-27,6,24,0,-3,-12,-21,-9,24,-3,21,-12,-24,-9,-27,12,27,36,18,3,24,-3,36,-3,36,-3,36,-3,36,-3,30,3,24,3,24,3,36,12,33,-6,12,3,27,-21,12,-6,30,-6,30,0,27,-6,27,-9,27,-3,-33,6,-36,-21,-36,6,-33,0,15,3,-9,3,-6,0,0,-9,18,-3,30,-6,-15,-6,-6,-9,-15,27,-15,-36,-36,-3,-36,9,-33,-3,-36,3,-30,9,-30,15,36,0,12,-6,33,-6,21,-6,21,-6,18,36,9,-3,-36,0,-21,-3,30,-3,33,0,-24,3,-9,0,12,0,-27,0,21,-3,15,12,-18,15,-6,15,-21,9,-9,-6,18,0,24,-6,27,-6,24,-6,18,21,-33,36,36,9,33,3,-33,-6,30,-6,30,-6,33,-36,6,-36,6,12,-27,0,-30,-12,-36,-15,36,6,-18,0,-21,-12,12,3,27,-3,-18,12,-12,-3,-18,-3,-21,9,-33,-15,-24,9,-33,3,-21,-9,21,-36,33,9,-27,0,-36,-9,-15,-12,-15,-12,-15,-3,27,-3,24,-3,24,-3,24,6,-36,-6,33,-6,15,-6,15,0,27,-3,27,9,30,12,-15,15,18,9,-36,9,-33,9,-36,24,-24,18,6,18,12,15,36,6,-30,3,-36,-9,-30,27,-9,-6,12,3,0,-9,27,-6,-18,36,6,3,-9,3,-30,9,-36,-6,-36,-3,27,-6,30,0,27,-6,15,-6,30,-6,30,15,-9,-9,30,-9,30,0,-21,12,15,-3,33,3,-9,9,21,6,21,-9,33,-9,33,-3,33,6,-3,3,3,0,-21,3,-21,-6,24,3,3,15,-21,-3,-24,3,18,0,24,6,-30,0,21,27,6,-18,-12,-18,-15,-9,-18,-3,-36,6,21,-12,36,-3,30,-9,36,-3,-24,6,-36,3,-3,-24,21,-36,36,-6,-27,-3,27,12,-27,-9,21,-6,24,9,27,6,36,-3,-27,0,-27,-9,-15,-12,-21,-24,-27,0,-24,-9,24,-18,-24,-15,-21,-18,-21,0,-6,6,-15,-9,-27,-9,-15,15,9,18,-36,-15,-12,9,24,-9,21,0,30,3,-15,9,-3,-15,-24,-9,-18,0,-3,30,-12,-3,30,-3,33,-6,-15,-3,-30,-3,-30,-9,30,6,-30,3,-27,0,-24,18,-21,-30,-36,-30,-36,-3,-18,0,-9,3,-36,-36,6,-6,-9,36,36,-3,-36,6,30,21,-33,0,-36,12,30,-3,-9,24,-33,9,-30,12,-30,-6,-36,-3,-33,-3,-30,12,-30,18,-30,-6,-21,-9,-21,-9,-21,12,-30,12,-30,15,-27,-9,30,-6,33,-12,27,-12,27,-12,27,-3,33,-6,36,12,27,0,15,0,24,6,21,3,0,-3,9,-12,24,0,-15,-9,-15,6,-21,12,-30,-12,-12,6,0,6,3,12,-15,-9,33,9,24,12,21,-6,27,-15,-27,-6,36,3,-33,3,-27,36,3,3,24,27,-15,3,-9,18,-30,9,-27,0,-36,3,36,-6,24,0,30,0,36,3,-3,-9,30,-6,24,0,-30,3,-33,9,-18,3,-18,-9,6,-6,15,0,-21,-24,-21,0,27,3,24,9,-36,-9,30,36,15,9,12,-9,27,12,33,6,0,3,12,3,-3,-9,27,18,-27,6,-33,3,-18,6,-18,3,-18,3,-18,3,-18,-3,27,3,-21,-9,27,-3,30,-6,15,-9,27,-9,30,9,-12,9,-12,0,-3,-3,33,-6,21,0,15,-12,15,-24,33,-12,15,-12,15,-6,15,-6,15,-6,-21,-3,-21,6,21,15,18,-3,-33,0,-21,0,-21,3,-9,-6,30,-9,-36,-3,6,0,24,18,6,-6,21,15,12,0,-33,15,36,9,-24,-9,27,-3,36,-3,36,9,27,6,15,-6,15,-3,15,-3,15,0,-24,0,-27,6,21,6,21,-6,27,36,-21,9,-27,9,-24,-3,21,-3,24,0,-6,9,30,3,12,-33,6,-3,9,0,-33,18,-12,-9,-15,3,21,3,21,6,21,0,21,0,-12,-3,3,0,-27,-3,9,15,36,21,36,21,36,21,36,21,36,21,36,0,9,6,-36,-3,-36,6,-36,-3,21,-6,15,-3,15,3,-3,0,-3,9,-18,0,27,-6,27,-6,27,-3,27,-6,27,-6,27,-3,27,-3,27,18,33,21,-30,-12,15,3,-15,3,-15,0,-18,9,-18,-9,-27,-3,0,-9,33,-15,-15,-15,-15,-18,-15,3,-18,-15,15,0,21,-9,-36,-6,-36,-12,24,12,18,-3,-36,-18,-24,18,27,18,27,18,27,18,27,18,30,15,27,15,27,21,27,21,27,12,21,12,21,12,21,-6,15,3,12,6,18,-6,-36,6,24,-3,24,27,-21,-12,-15,-6,15,-12,27,-12,27,33,36,33,30,33,36,33,30,15,36,15,36,36,36,18,36,12,36,21,33,18,36,12,36,15,-12,15,-12,12,-12,-3,21,0,30,-9,33,9,-24,-3,21,6,-30,-6,30,-3,33,-6,21,6,24,-9,18,-3,-21,-12,-18,3,-12,-6,-24,36,30,-9,-18,0,3,6,-30,3,0,6,15,0,12,-12,-15,0,3,-9,27,-6,-27,3,-30,12,-27,6,-30,3,-30,-6,30,9,-36,0,-18,-3,15,27,27,-33,-33,-12,-15,-6,30,-6,27,-3,27,0,27,-3,27,-6,30,0,30,9,-21,-18,-18,6,-36,9,-21,6,-30,0,-30,-6,-9,-15,-27,-15,-27,-15,-24,-15,-24,6,-30,-6,-9,-3,24,-36,12,-15,-24,-3,-6,-3,-3,3,-21,3,-21,-15,18,9,18,9,18,9,18,-6,27,9,18,-6,24,-6,27,-6,27,18,-33,-9,-36,18,-33,9,18,-6,-21,-3,15,21,-3,0,-18,-9,-18,-3,30,-9,15,-18,-36,9,12,9,-3,-3,-36,15,-15,0,-27,0,-30,6,-12,6,12,0,-18,-9,18,0,0,-9,-18,-24,-30,9,-33,27,-24,-6,12,-9,27,-9,-36,-6,-36,-36,3,6,-9,12,-12,12,-12,6,-27,3,0,3,27,3,24,3,24,-6,36,-3,24,-3,24,-9,27,-9,27,3,-3,12,36,-6,-27,0,-6,0,21,-3,-3,-6,15,12,36,-3,12,0,-15,0,-33,-9,21,-3,-30,6,-15,3,-21,3,0,-3,33,-9,30,0,-27,9,21,3,-15,0,-18,-6,30,-3,24,-36,36,-12,3,-3,30,15,-18,-36,36,-36,36,0,-15,9,12,-3,3,6,-9,9,-33,9,30,9,27,-3,-36,-3,24,12,21,9,21,-6,33,-9,21,-3,30,-6,36,3,-21,21,-3,15,-24,15,-27,-3,-33,-3,3,0,-27,3,-24,0,-27,3,-18,3,-24,3,-27,3,-21,6,-9,6,-6,3,-24,6,-21,6,-21,6,-21,9,-21,6,-21,9,-24,-12,-18,-36,36,-3,-12,0,-15,-6,-9,-3,-9,3,-3,3,-3,-3,27,9,33,3,12,6,-24,-12,30,-3,30,-6,15,-6,12,3,-24,6,-15,-12,30,18,36,18,36,15,36,-9,27,-6,9,6,9,3,-6,-21,-21,-21,-15,-12,-33,-3,9,3,-3,9,-12,3,12,-3,12,-3,12,-3,12,-3,12,-3,12,6,-18,6,24,6,24,6,21,6,24,9,27,9,27,9,27,-6,6,-6,9,6,9,12,33,-15,36,3,-33,9,-12,-3,27,0,33,12,36,-3,15,-3,6,-3,9,-3,9,6,-21,-6,15,0,24,12,36,3,-27,0,0,9,27,18,36,9,21,9,21,9,21,9,21,9,21,9,21,9,21,9,30,-27,36,-27,36,15,30,18,36,12,36,-3,24,-9,18,0,33,3,-18,3,-18,-9,27,-3,-12,0,-30,3,0,-12,-18,-3,-18,3,-27,6,21,3,-36,18,36,-6,3,0,21,12,21,12,-24,0,-18,3,-24,24,-21,-6,-27,12,-15,-3,-18,6,-36,-6,-36,21,-33,0,27,0,27,0,12,0,-9,-3,15,3,-21,3,-24,-6,15,6,36,3,18,3,-6,-3,-36,21,-6,9,-36,27,-24,0,27,9,18,0,24,6,-36,15,-36,9,0,-12,36,0,-36,-12,-21,-12,-36,6,-21,-9,-6,-6,-27,3,15,-9,-18,-9,-21,-9,-24,-9,-21,-12,-36,3,36,9,36,9,36,6,36,6,36,-36,0,-30,-9,18,-18,12,-30,9,-21,12,-21,24,36,12,-33,0,-12,-6,15,-3,15,-6,15,-6,33,-3,-27,6,21,3,27,21,30,21,33,18,27,18,27,15,27,18,27,18,27,0,-33,-12,-12,-9,-18,36,-30,-3,-36,-3,-36,0,3,6,15,0,15,-3,15,0,0,-36,27,-15,-36,-3,27,6,27,12,9,3,9,-12,27,-12,24,-12,24,-12,27,0,36,-3,24,18,-30,-9,27,3,-18,0,-6,-15,-12,-3,-21,-15,-9,15,-12,-3,30,0,24,-3,30,-3,30,9,-18,9,-24,-6,30,-3,-12,-3,12,-30,-12,-24,-18,-3,3,-3,21,-3,12,0,12,6,-3,3,-3,6,-12,-9,27,0,-15,-6,27,-3,36,-9,18,-9,27,6,-6,-12,-15,6,-30,18,-36,12,-36,18,-36,6,27,6,24,-3,27,3,-36,9,18,9,18,9,18,9,18,9,18,9,18,-3,33,-3,21,-6,36,-3,24,-3,18,-3,-27,3,-33,0,21,-3,-21,-3,-12,3,-21,0,-27,0,-33,-18,-9,3,-24,0,-24,18,-12,-36,36,-15,-36,-6,-9,-3,33,-3,-18,0,-12,-27,-12,-3,33,-3,21,12,-27,0,0,6,-30,0,-9,0,-9,0,-18,12,-33,-9,27,-3,9,0,33,3,30,0,0,12,-30,6,15,-3,-33,3,15,12,-18,0,0,0,-6,3,-33,6,-30,3,-27,-3,18,30,-12,-18,-27,-3,24,3,21,9,-12,-3,-36,0,-36,-12,-21,36,30,-18,-18,6,-30,3,27,-6,9,-3,12,0,9,-9,0,36,-24,12,-30,9,-30,-21,-18,0,-30,3,-33,-9,-12,-12,-15,-12,-15,3,-18,3,-18,6,-9,15,-36,9,-24,9,-24,6,-24,3,-24,9,-24,12,-21,6,-24,3,-24,3,-24,9,-27,-12,-24,-12,-24,-3,24,0,24,15,-27,15,-27,9,-24,12,-27,21,-6,3,27,0,0,3,-36,0,-36,36,36,33,-21,9,-27,21,27,18,24,18,27,21,30,15,24,-6,33,12,21,-6,-18,-6,-18,0,-9,3,-12,6,-9,6,0,-3,21,-3,21,-6,36,-9,24,-3,21,3,21,9,24,9,21,6,24,18,-24,-18,-36,3,12,9,-15,-15,-27,-3,-12,3,-30,-36,36,-3,0,0,27,-9,33,-15,21,-6,36,-6,21,3,9,-24,-36,3,18,-3,21,21,30,-36,-33,-36,-33,-36,-30,-33,-18,15,36,12,30,12,27,12,27,9,30,-3,9,36,36,18,36,24,36,21,36,21,36,-9,30,-9,-15,-3,27,-30,12,0,21,-3,21,-6,15,3,-24,6,33,0,27,-3,3,9,-24,36,36,6,-9,0,-18,-6,-18,18,-24,0,-21,21,0,0,-6,0,-30,21,9,9,30,9,27,0,-3,9,30,-3,27,3,0,3,0,-3,-24,12,33,9,21,-21,9,3,24,-6,-3,-3,12,9,21,9,18,9,18,9,18,9,18,18,-36,0,-27,0,-24,9,27,12,36,0,0,-3,12,-3,12,9,-27,9,-27,9,-27,9,-27,9,-27,30,18,0,21,0,-21,-3,-18,-36,3,12,-33,-3,15,9,6,-3,12,-9,21,-9,21,-12,30,-6,9,9,-36,6,-33,6,-33,3,24,-3,6,-3,9,6,21,-9,-36,6,-30,0,9,3,-3,3,-3,9,27,-6,27,-33,0,-33,3,-33,3,-33,3,15,-6,-33,0,15,-24,15,-21,0,-24,-9,-30,-3,-27,3,-36,0,-36,3,-33,12,-15,24,-33,24,-33,3,-30,-9,-30,-3,-30,-3,30,0,-12,-6,3,0,12,-12,-18,15,-36,12,33,24,-33,33,-21,3,12,3,12,3,12,3,12,3,12,3,12,3,12,-12,-24,21,-33,15,-36,0,-18,15,-27,9,-24,9,-24,6,-24,3,-24,3,-24,6,-24,6,-24,-6,12,-6,12,3,0,0,-9,3,-3,-6,12,6,24,6,24,6,21,12,27,-27,27,-6,30,9,27,-6,18,-6,18,-6,18,9,30,3,-3,-12,27,-6,15,9,21,0,6,6,21,36,36,36,33,-12,12,15,24,12,21,12,21,12,21,12,21,12,27,12,21,12,27,12,27,12,27,12,27,12,21,12,21,9,30,21,33,12,36,-9,36,-6,27,-9,30,9,15,9,-27,-3,9,3,24,3,24,6,27,3,24,3,24,3,24,6,27,6,27,3,27,6,27,6,27,3,24,3,24,3,24,3,24,-6,15,-6,15,-9,36,-12,24,0,-12,9,30,9,30,-9,27,3,36,9,-30,0,-24,0,-21,3,-21,9,-15,0,24,6,12,3,18,0,9,9,-3,6,-3,-18,-27,9,-30,0,-6,-3,24,-3,9,21,-27,-6,27,15,-36,0,-6,-3,-36,-15,-12,3,30,12,0,15,-18,-6,27,-12,27,-6,-36,-9,15,9,-12,0,9,-3,12,-12,-27,-6,-27,6,-36,0,-36,-3,-9,0,-18,3,-18,-3,-27,-9,21,0,27,-3,24,0,-33,-3,3,-3,6,-3,0,24,-15,12,-18,6,-27,3,-3,9,33,9,30,9,27,-12,-24,-30,30,-9,24,9,-21,3,-12,3,-15,6,-12,-12,-36,-15,-36,-6,-33,9,-15,9,-18,-3,9,-9,24,-9,3,-3,12,6,21,6,21,6,21,-24,-12,3,0,0,-15,3,-12,-6,-36,3,-21,-3,-27,3,-18,3,-15,18,-24,-27,-21,-3,-27,0,-30,-6,-27,0,-6,-9,27,9,30,6,-15,0,-27,-9,30,9,12,6,9,12,-21,-15,9,-18,-12,-9,27,12,-36,-15,21,-9,30,3,-33,3,-33,3,-33,3,-30,0,-27,0,-27,-3,-18,-3,-12,-3,-12,-3,-12,-3,-18,-3,-18,-3,-12,3,-12,3,0,9,21,36,18,36,18,36,18,9,21,15,36,21,36,21,36,21,36,24,36,3,21,3,21,6,21,6,24,6,21,18,21,9,27,18,21,9,21,9,21,9,21,9,21,9,21,9,21,9,21,9,21,30,-30,21,36,21,36,21,36,9,-21,-3,15,15,-33,3,30,12,36,18,36,0,0,18,6,3,12,21,-33,-3,33,12,36,12,9,-15,-24,-3,0,0,-12,6,-18,-9,27,-21,30,-21,30,6,21,-21,-27,-3,27,-3,30,3,-3,-6,27,-3,24,0,15,9,15,6,15,9,15,9,15,-9,-15,-6,30,9,12,15,-27,15,-27,15,-6,0,-12,0,-36,0,-36,-6,27,-3,-24,9,-33,-12,-36,-3,36,18,-36,15,-36,6,-15,18,-6,12,-30,6,-30,-27,-12,0,24,9,24,0,24,0,24,0,24,-3,-33,-9,-33,27,-18,0,-15,12,36,3,12,3,12,3,12,3,12,3,12,3,12,3,12,27,-15,9,36,15,36,6,-9,-6,-21,0,-18,-15,-30,-9,27,-3,33,-15,3,3,-30,36,-30,-3,3,-3,-3,0,0,0,0,12,-36,12,-36,12,-36,12,-36,12,-36,-9,21,6,-24,3,-24,15,-24,15,-24,3,-24,3,-24,3,-24,-3,30,-6,30,0,9,9,-24,0,30,-9,21,-9,24,0,33,6,21,-3,-9,-3,-9,-9,-27,-9,-27,-3,-9,-3,-12,-3,-36,-3,-36,27,-30,12,-30,12,-30,-3,-33,0,-30,12,-33,3,-12,3,-12,3,-12,3,-9,3,-9,3,-9,3,-9,9,-6,6,-12,6,-12,36,36,-18,-15,-9,24,-3,0,-3,18,-6,33,12,-6,3,-24,3,-27,-9,30,-36,6,-3,21,-6,36,3,-15,9,-21,18,-18,9,-27,15,9,-9,21,-9,30,-9,-21,30,36,0,24,-6,33,-12,21,-9,24,3,12,3,12,3,12,3,12,-3,12,-3,12,-3,15,-3,15,-3,15,-3,12,-3,-3,0,-6,6,-36,0,-15,-3,-18,0,-15,0,-15,0,-15,3,-30,3,-12,3,-9,3,-6,-9,27,-3,27,-3,27,12,-27,0,27,0,12,0,-6,-3,24,-9,27,-9,27,-6,30,-9,30,-9,30,-9,27,-9,27,-18,-18,-6,21,-6,24,-3,27,36,36,-3,36,0,36,-9,27,21,-36,18,-36,15,-36,9,-3,9,-3,9,-21,-6,30,-3,18,12,-18,6,-18,-3,33,9,-24,24,-21,6,21,0,-9,-9,-15,3,-36,3,21,24,-15,12,-15,-3,18,12,-15,0,9,0,0,9,12,3,-36,12,-30,6,-3,3,-24,-6,15,0,9,0,9,-3,-15,-3,-27,6,-30,6,-27,-3,27,-3,30,-6,24,-12,33,-6,33,0,24,-9,27,9,-15,0,24,3,24,3,24,-6,-36,3,-6,3,27,-36,36,9,-30,0,-33,-6,-36,-6,-18,-3,-12,-3,-15,-12,-21,12,33,12,36,12,36,3,-21,-27,-12,-12,-6,12,0,12,0,-3,24,-6,27,-15,-27,9,-33,-33,21,-30,-6,36,21,-3,-12,12,-30,-9,0,-9,-12,15,-12,-9,-12,-15,-12,-12,-12,-9,-15,18,-12,15,-12,-6,21,-9,21,0,0,-9,33,-12,36,-9,36,-6,-24,15,-6,-3,24,0,-3,-6,9,15,-36,0,-33,-6,27,-3,33,-9,30,3,-9,3,27,-6,15,-6,3,12,21,9,36,-21,12,-21,12,-12,36,-9,36,-6,21,-6,27,-9,27,15,-24,0,24,-12,36,0,-24,0,-24,-6,33,-36,30,9,-12,15,-6,0,-21,-6,36,-9,36,-3,33,-3,-36,6,-36,0,0,0,0,-3,15,3,-30,36,36,36,21,-6,-21,-18,27,-9,36,-3,12,9,-36,9,-36,0,-24,3,-36,3,18,6,27,6,12,-15,18,-12,-21,-12,-24,-3,-36,-6,24,-6,-9,-3,-15,0,0,3,24,6,27,-36,36,-6,27,-3,27,-3,27,3,27,-3,27,-6,27,18,24,18,21,-6,30,15,30,9,24,15,27,9,27,12,21,12,21,6,33,6,24,6,24,6,24,6,24,6,21,3,21,3,21,6,21,12,21,12,21,6,21,0,30,0,-15,-3,30,15,36,-12,-18,6,-15,3,12,3,15,3,15,3,15,0,-24,0,-36,-15,18,-6,-36,-6,-36,3,27,12,-36,12,-36,15,-36,12,-36,12,-36,9,-36,9,-36,-36,6,9,-21,15,-30,-12,-36,-30,-18,0,6,15,-21,-6,30,-9,33,-18,-27,-6,33,-3,33,-6,33,-9,30,0,24,12,-27,6,30,9,-24,0,-27,-9,-27,3,-18,3,-21,18,-21,18,-21,18,36,12,-18,-3,12,-9,24,6,12,-3,27,3,-33,3,-12,0,12,-6,15,-3,-15,-3,33,-9,30,0,0,-6,30,18,-18,-3,21,-15,15,-9,12,-9,24,0,24,3,-30,-3,-36,-9,33,3,-6,0,24,3,-12,-36,18,18,-6,-12,-24,3,-9,18,-21,-30,-33,-30,-21,-21,12,-36,36,9,-30,0,-21,-27,-36,6,-33,-12,27,15,21,15,21,36,6,-6,24,3,-6,-6,-36,3,-12,6,-9,15,-12,21,-21,12,-33,21,-21,-9,15,-6,-36,3,36,15,27,0,24,15,-21,-9,33,-18,-27,12,-27,9,-36,0,9,12,30,9,27,-6,33,0,30,12,36,6,12,3,24,3,15,0,12,-12,-18,9,21,-9,-33,-9,30,-3,30,-36,36,0,21,3,27,-9,0,36,36,-6,-3,-6,30,-12,-9,9,-27,3,-9,-6,-21,0,-36,12,-30,-6,-21,6,-15,-18,-27,36,-18,3,-36,-21,-30,-3,21,-3,24,-6,27,-6,24,-6,30,36,21,15,-9,12,-24,6,21,15,15,12,-24,-36,-36,-36,-36,-3,-36,6,-36,-36,9,0,27,-6,30,-3,24,-3,9,3,-36,21,36,3,-36,-9,24,-9,24,-6,27,-6,27,-9,27,9,24,9,27,12,27,9,30,12,27,6,24,9,30,9,27,-6,-18,3,-30,-6,33,-3,-9,-9,24,-3,15,12,21,-9,30,18,-36,-9,27,-12,15,-9,30,0,33,3,33,-18,-27,6,-33,0,-6,15,-27,-9,9,-36,-33,12,30,12,27,12,27,12,27,12,27,36,33,36,36,-12,12,9,30,12,21,6,21,12,21,6,21,15,-24,12,-18,-6,15,21,36,21,36,21,36,21,36,21,36,21,36,-6,30,-6,33,18,36,12,36,-3,-18,15,-21,36,36,0,3,3,3,6,-30,6,21,-6,30,-15,-24,0,27,18,36,-6,12,15,36,3,-9,-6,21,12,12,-3,27,-6,27,0,27,-6,12,-6,12,0,-27,0,-30,-3,18,-18,12,6,6,-9,-12,0,-33,9,-12,15,-12,15,-12,6,-33,3,-30,12,-27,12,-12,12,-9,-6,15,-3,12,-12,24,-6,18,-6,15,-3,12,-6,30,0,27,0,24,6,21,24,-33,-18,-27,-12,-24,18,-24,18,-21,-6,-27,-3,30,-3,21,-15,12,-6,15,0,-3,0,0,-6,0,-3,9,6,-27,-3,0,36,18,12,-15,-36,36,12,-21,-3,-3,3,-30,-36,36,15,-21,0,-15,6,12,12,9,3,-15,6,-3,-6,-36,36,36,18,-21,-6,30,3,21,-6,15,9,27,-36,36,3,24,12,24,9,18,36,6,0,21,-30,12,0,21,-9,27,-3,-12,6,21,15,-9,15,-9,9,30,12,30,12,30,-6,15,-9,-24,6,-24,0,-33,6,-33,33,-6,0,-15,0,-15,-6,-9,-6,-12,9,-33,15,-18,9,-15,9,-15,-33,21,-3,-12,-36,-36,-9,3,12,21,12,21,-9,18,-3,30,-9,21,-6,21,-3,24,0,-15,-30,0,9,9,0,18,-3,-27,3,-3,36,30,15,-21,-3,-18,-6,-36,-6,-27,9,24,-3,24,18,21,9,33,9,21,-36,27,-36,27,-9,33,0,0,-3,30,-3,15,-6,30,-3,-33,-3,-36,6,-36,-6,-36,-6,-36,-3,-18,-9,15,-15,-27,6,-30,-3,27,-3,27,9,21,6,12,-9,24,-18,-18,-21,-15,-24,-18,-9,-9,-9,-9,0,-27,-3,27,9,27,9,27,-3,-18,3,-30,-6,15,-15,9,-12,15,3,-36,6,-30,0,0,0,0,0,15,0,12,0,-27,-3,3,6,-30,12,-27,-9,15,-3,33,-3,24,-3,18,36,18,-12,-18,21,-36,15,-36,-3,21,-3,36,9,-12,-3,9,-6,9,-6,12,-3,9,9,-6,-6,-9,-6,0,-3,3,0,0,0,-3,0,-3,0,-3,0,0,0,0,-3,-18,-6,15,24,36,15,-30,0,15,0,18,9,18,-3,15,-9,27,-9,27,-12,-21,36,36,24,-3,-36,-36,-36,3,-9,30,-12,30,-12,30,-9,27,-9,30,-9,27,-6,-36,-9,-33,9,-30,-15,36,-6,-21,6,-36,-6,-24,3,18,0,-21,-3,9,0,9,-6,27,0,24,3,-36,6,-27,0,-24,9,-30,9,-30,12,33,12,33,0,-18,0,-15,-24,-30,27,33,24,36,-6,30,15,9,-3,-15,6,-36,6,-30,0,-24,21,-33,12,-18,0,-3,-3,-18,0,-18,3,-3,0,-27,12,-21,6,-18,6,-18,0,-15,0,-15,3,-12,-36,-36,-6,30,0,0,3,-3,3,0,-12,30,36,21,9,30,18,-36,12,-27,36,-27,-18,-12,30,-24,6,-9,6,21,6,-33,9,21,9,18,-9,30,0,-15,9,-21,3,-3,-3,-24,6,-6,6,-36,3,24,-9,27,0,9,-3,12,-6,15,0,24,18,-33,36,30,-18,-36,-9,-15,-12,-15,21,-3,36,-36,-3,24,-30,36,-9,36,-36,36,21,-24,6,30,-6,-3,-6,36,-6,33,0,27,0,21,-6,0,0,0,0,33,-36,-36,0,12,-3,-15,-9,-27,6,-3,-3,12,3,-6,-15,-27,-9,-9,9,30,6,30,6,30,6,30,0,33,0,33,3,33,-3,30,-3,30,-3,30,-3,30,9,21,0,0,3,-3,-6,33,-3,33,0,21,0,21,0,21,-9,21,0,-27,-3,27,9,12,6,21,6,-30,9,9,6,24,-9,30,-12,24,-3,27,0,15,3,18,-24,6,-36,0,9,-9,36,36,15,-12,9,30,9,30,-6,-36,-6,-36,-12,-21,0,24,-15,-24,36,30,36,36,-3,30,6,-9,12,-15,-24,-27,0,15,-15,18,-9,27,-6,27,-9,15,36,36,-12,-27,0,-18,-15,-36,12,-18,-21,-27,3,-36,33,12,-15,18,0,-30,-6,27,-6,30,-3,27,-6,27,-9,27,12,27,12,27,18,27,12,24,12,27,6,33,9,27,12,30,9,33,-12,-24,-12,-24,-3,-3,-12,-21,-3,-6,-36,12,-15,-24,18,27,0,-18,9,36,-3,-36,-6,27,-9,33,-9,33,9,-9,-15,-36,-18,30,-9,12,6,-36,3,-36,24,-24,12,-15,9,-30,-18,3,-3,9,3,15,-6,36,-3,12,-9,-12,0,9,0,9,-9,27,-3,21,-30,12,-9,21,-6,15,0,30,0,27,3,27,-6,33,0,3,3,-33,0,24,-6,-9,-15,-36,0,0,15,-27,12,-30,-21,-18,12,-21,-9,27,9,15,-6,33,-15,-24,-3,27,-6,18,-6,18,-6,27,-6,27,-12,-24,6,-36,6,-30,3,-30,-3,12,0,24,30,36,0,-15,0,12,15,9,-9,30,-9,6,9,-30,-9,18,-6,-9,6,-30,6,-30,6,-30,6,-3,0,-9,15,-9,36,-21,-9,-18,6,-6,18,3,-6,30,0,27,-6,-21,9,-9,-30,9,12,0,-6,0,-3,6,0,3,-6,27,6,-6,18,-24,-12,27,0,-27,3,-33,-3,30,12,30,-3,-33,18,3,12,-33,36,-24,0,-3,6,-30,-12,-36,-3,-33,33,36,3,-6,6,-33,3,12,3,12,3,12,3,12,3,12,-3,24,15,36,15,36,21,36,21,36,21,36,21,36,21,36,9,-30,3,-36,6,-9,24,-27,30,30,0,-36,0,15,-6,27,-33,6,0,-27,24,36,-9,-36,6,-12,-6,27,-9,27,-9,24,6,21,6,21,6,21,3,27,15,27,9,33,0,30,0,33,0,33,0,30,6,-33,-6,12,-3,15,12,-6,27,-15,9,-24,-9,33,18,-18,-9,33,-15,15,-18,12,-6,27,15,-12,-9,-12,30,18,-27,-36,-12,-21,-36,36,3,-33,3,-18,9,-18,0,-18,0,-18,0,-18,0,-18,3,-6,0,24,-9,-12,18,-15,18,-15,-12,-12,24,-18,18,-6,0,0,15,-12,3,-18,3,-30,9,-36,6,-24,9,-27,9,-9,18,6,6,12,6,12,6,12,6,12,18,6,6,12,-3,18,27,36,27,36,-9,18,0,21,0,21,0,21,0,33,0,33,-6,9,-6,12,-33,27,6,18,18,-6,18,-6,3,-30,-9,27,6,27,-9,27,6,21,15,-15,36,33,0,-33,-6,15,3,30,-6,27,-3,21,6,24,3,-36,-3,-36,9,0,-12,-27,-9,33,3,-24,-6,27,-6,36,-36,36,0,24,9,-9,6,-30,3,-36,0,-18,0,-18,0,-18,0,-18,-6,27,0,0,-3,18,-36,33,-6,-36,-3,-30,-3,-33,12,36,12,36,18,36,12,36,18,36,6,-36,-3,24,-15,18,-6,-18,-3,27,-6,-36,0,3,6,-15,-3,-33,-15,12,-3,24,0,-15,3,-9,-6,27,-9,27,0,0,0,0,12,27,3,0,3,12,-3,15,-6,0,-15,-27,12,-9,15,-15,-15,9,-12,12,-36,12,27,-9,-3,3,-3,6,6,24,9,27,-12,36,-9,30,-6,27,-9,27,-9,27,-6,27,-3,9,-3,9,0,12,-3,12,-3,9,-3,-24,12,-3,6,-36,-12,-15,-21,24,0,-33,-6,15,3,12,3,12,3,12,3,12,3,12,3,12,3,12,3,12,3,-30,-3,-27,-15,3,21,-33,-6,33,-3,27,18,-33,0,-21,0,-27,0,-24,-6,-18,3,-6,-12,-21,-6,27,3,-24,24,-18,-12,-21,0,-36,30,-36,-9,3,12,-21,-3,-33,-3,21,-6,21,-12,27,-12,18,9,-30,-36,36,0,-27,3,27,24,-15,9,21,6,-9,-3,-24,3,33,0,33,6,30,0,27,-3,30,3,30,6,30,6,21,3,12,3,-18,3,-15,0,-3,0,-30,9,-18,-3,-33,-3,-33,-6,33,9,33,9,33,0,33,0,30,3,12,-6,-15,-3,-18,-6,-15,-6,-15,18,36,0,-15,15,-33,24,-18,-9,-12,-15,-24,-15,-24,12,-15,18,-21,-3,33,3,6,-3,-36,-3,9,9,-33,-3,-36,-3,-36,-3,21,-12,15,-6,12,-6,30,-6,30,12,6,0,21,-12,-18,-15,3,0,-21,0,-3,0,-6,-6,21,-6,27,-3,30,9,18,6,21,-12,18,18,-33,0,-15,-3,30,21,-36,21,36,21,36,21,36,21,36,21,36,21,36,21,36,-9,-15,30,21,21,30,-9,27,15,-9,3,-9,6,-18,0,-18,-3,-15,0,-9,3,-12,3,-24,-6,33,3,24,-3,18,-3,33,-3,24,-15,36,-6,30,-3,24,-3,24,-3,27,-3,24,-6,33,-6,30,-6,30,9,-24,-6,36,9,-27,3,36,-3,21,-6,36,-3,27,-12,24,-15,24,-33,27,-6,24,0,27,9,-30,0,-18,0,-18,0,-18,0,-12,0,-9,0,36,12,15,0,-18,3,-3,-3,12,3,-3,3,-9,3,-3,-3,9,-6,15,3,9,0,15,12,-30,6,30,0,12,0,21,-30,12,0,-36,-6,-30,9,-21,12,-30,9,-30,-12,-24,-3,15,-3,15,0,12,9,-21,9,18,-6,15,-15,-24,-3,-27,-6,-27,-6,-27,3,-36,-12,-15,9,27,3,27,-6,-15,-9,30,-6,27,3,12,6,-9,-12,33,-3,-9,-3,-9,-3,-9,-3,-3,-12,-15,-12,-15,-12,-12,9,-12,9,-12,3,12,3,12,3,9,-3,12,-3,15,12,36,-9,27,-3,30,-3,15,-3,15,-6,9,-3,30,-3,30,12,-33,18,-33,21,-36,18,-33,12,-33,33,36,33,36,-12,-15,12,-9,-12,3,0,24,-12,-24,-18,-21,0,-36,-12,-24,-3,15,12,21,0,-9,30,-33,-12,-15,3,-6,-6,-21,-6,24,-6,27,3,-9,3,-12,6,-9,6,-9,6,-9,3,-12,3,-15,0,-9,18,36,21,36,18,33,24,33,30,36,21,33,21,33,24,36,21,33,27,36,24,36,24,36,24,36,27,36,27,36,27,36,27,12,-6,18,-6,15,15,-21,-6,21,0,-33,0,0,-36,18,0,-24,-6,27,3,-3,-24,24,-24,33,-6,24,-12,15,-18,12,0,12,0,-27,-6,27,0,-27,0,-24,12,-33,-6,-18,9,30,-3,21,-3,24,-18,24,-33,27,-9,21,-3,15,-6,15,-6,27,-6,27,21,30,18,27,18,27,18,27,18,27,18,27,0,27,-36,27,6,21,6,21,0,24,3,-36,6,-30,0,18,3,18,-3,24,-9,24,15,-36,-15,15,6,-36,9,27,0,24,15,36,-9,24,-9,24,-3,30,-3,30,-3,30,-3,33,-15,15,-6,-36,-9,27,18,-21,-3,3,-6,36,-3,24,-3,21,0,12,12,24,0,0,-21,-30,6,-33,18,-21,12,-30,-6,30,-12,-15,6,-27,0,30,0,-24,6,-33,3,-21,3,-21,-6,6,9,27,36,15,-18,-33,3,-36,0,3,-24,27,15,-33,3,-33,3,-36,-15,36,-33,3,-6,12,0,0,0,0,3,-3,-6,12,-15,15,6,21,-3,15,-6,27,-3,15,3,-3,-3,18,-3,18,0,18,-9,21,-3,21,-3,21,-3,21,-6,33,9,-12,-21,-12,15,-9,12,-3,12,-6,-12,30,18,36,0,24,-3,24,-6,-15,36,24,-21,-36,-6,27,-12,24,9,30,-12,-27,-12,-36,-3,15,27,-30,6,-30,3,18,3,30,-3,12,6,-6,-3,15,18,-33,-3,21,3,12,-9,-30,18,-24,-9,33,9,-27,6,-33,-9,27,-9,27,-9,27,-21,12,9,21,12,18,-36,18,-6,30,-3,30,-9,18,3,3,-3,30,-6,-6,-12,-12,36,-15,-9,-12,-12,36,-6,27,-6,27,-6,27,-6,30,-9,33,9,-27,-6,27,-6,27,18,27,18,27,18,27,18,27,18,33,3,27,12,36,6,30,6,30,6,30,6,30,6,30,6,30,-3,27,-12,-27,-3,-18,-3,9,6,-36,-9,21,0,-18,6,-30,-6,15,0,24,9,-33,30,-12,6,-36,3,-36,-33,0,-33,0,-6,27,0,-36,18,-24,3,-36,-6,24,21,-3,-36,30,6,30,3,-3,-12,-24,-27,15,6,-18,0,-9,-21,-18,-3,-15,0,27,-3,-24,-6,15,12,-27,-12,24,3,24,36,36,-3,9,6,0,6,-3,6,-6,-6,18,-15,-27,-33,36,-3,21,-3,30,-9,30,15,-36,21,-36,21,-36,27,27,0,-30,-27,-12,-18,-24,33,24,33,27,18,33,18,33,18,33,36,24,21,36,30,15,21,24,33,18,18,27,9,21,-6,27,9,21,9,21,9,21,27,0,12,-18,9,-27,-9,-12,-12,-18,36,36,6,-33,3,-33,3,-33,3,-33,-6,33,6,21,9,-15,9,-21,-6,27,9,-30,3,-27,3,-24,9,-24,0,-24,3,0,0,-9,-3,-3,-3,-15,3,-12,33,0,-3,-3,15,-30,3,21,-6,30,12,36,9,30,3,-6,3,-6,-3,27,9,21,6,6,-6,21,3,0,0,0,0,-15,3,-9,3,0,3,0,-3,-18,-3,-18,0,-18,0,-15,0,-15,-3,-36,-15,-27,-18,-33,6,-27,-15,36,-12,36,-15,-36,9,30,-3,36,3,-24,3,-24,3,-24,-3,33,-3,27,0,27,0,27,-3,27,3,12,6,-36,9,-27,6,-3,-6,33,0,-36,9,27,-6,15,-6,21,0,-36,6,-9,12,9,0,12,0,-12,0,-18,-3,9,6,21,-9,-30,6,-15,9,30,-12,-12,-9,21,-12,-15,-24,-18,-15,15,3,15,9,-6,0,-33,-3,-3,-9,27,-33,3,-9,24,-3,36,-12,24,-36,12,18,-3,9,-33,9,-36,9,-36,0,-33,-3,27,-3,24,0,-27,0,21,36,21,12,-12,-9,24,9,9,0,-9,-3,27,6,-30,6,-30,6,-30,18,6,15,9,-6,12,0,-18,-30,-30,0,-18,3,-24,-12,-21,9,-24,36,36,-6,-36,9,-12,9,-12,15,-36,18,-33,0,-9,-6,33,-6,27,-6,27,-15,-15,-12,-12,-15,-15,-12,-21,12,-27,9,-33,18,-18,3,12,-6,15,6,-15,-9,-21,9,21,9,21,9,21,6,-24,9,30,9,30,12,27,9,30,9,30,-3,-36,-6,12,6,-6,6,-12,-3,15,3,-36,6,21,6,-30,9,6,12,18,-3,30,18,-27,0,12,21,-30,-9,-30,9,30,6,-12,-15,3,12,-36,-3,-27,0,-30,0,-21,-3,27,15,-21,15,-21,15,-21,12,-18,12,-21,30,36,3,-15,0,15,-27,36,27,36,27,36,27,36,15,27,27,36,18,33,27,33,27,33,18,36,-9,27,12,21,9,21,3,-36,0,-36,-3,-36,6,-30,0,30,-9,-15,27,36,-33,-36,0,24,-27,-36,12,0,3,-33,-3,-36,-6,30,9,-15,0,-21,-3,24,-6,15,9,30,-9,27,9,-27,-3,21,30,36,-12,-3,0,-3,0,0,18,-27,18,-27,-30,-15,-6,-36,12,-30,-21,18,0,-36,0,-9,-6,15,18,-24,30,-24,-3,-30,-3,24,0,-9,-9,27,0,-30,36,30,9,30,-21,-27,0,-15,-3,36,9,-30,-12,-18,6,-30,-6,-24,-9,27,-6,27,3,9,-3,9,-6,15,-6,27,18,-24,3,-33,18,-24,-3,-18,-15,-27,0,-21,12,-24,18,36,18,36,15,36,9,33,15,36,0,-21,-6,27,9,12,-3,24,6,27,15,36,15,36,15,36,9,30,9,30,3,24,3,24,-15,-27,-3,18,0,18,-6,30,12,-30,12,-30,18,-21,-36,27,0,-27,0,-27,0,-27,0,-27,3,12,9,-24,3,15,3,15,-12,27,-12,27,-3,9,27,36,6,-24,0,-24,6,-27,9,-24,9,-24,9,30,9,30,-9,27,-9,27,-9,27,-9,27,-9,24,-9,24,0,24,-3,15,0,0,12,9,-6,-27,-36,-36,6,-24,-9,-27,6,24,-12,-24,-15,-24,0,15,0,12,6,-30,15,-12,30,-33,0,-24,18,3,-3,30,-6,18,-9,30,12,-30,0,0,0,-15,3,30,9,12,15,-21,15,-21,-6,33,-9,24,-3,36,-9,30,0,-15,0,-15,0,-15,3,-12,3,-12,3,-6,3,-6,3,-6,3,-6,3,-6,3,-9,0,24,-9,24,3,-15,6,-3,3,0,-9,27,36,30,33,36,-6,-36,-9,30,18,-33,3,-36,-9,24,-3,33,-9,24,-3,12,6,0,3,-36,-3,33,0,18,12,21,-3,15,-3,15,-3,15,0,-21,0,-9,0,12,18,-3,12,18,0,-18,3,-3,0,0,-12,-30,-6,-30,3,36,-6,33,-6,33,-6,33,6,21,6,27,6,27,6,27,9,24,3,24,-9,33,-9,33,-9,33,-9,33,-6,33,-6,33,6,33,0,33,-12,-36,-9,36,-3,33,18,-18,-3,-36,-3,-36,9,30,9,30,9,30,18,6,9,-27,3,0,9,-27,12,-24,0,30,-3,30,-3,-36,-12,27,-12,27,-3,27,-18,-12,-36,27,6,18,-30,-6,0,-30,-9,0,3,-21,-6,30,-3,33,-6,33,-6,30,-6,30,6,21,0,-30,0,9,0,9,12,-36,-3,-36,6,36,6,36,0,0,3,0,-6,18,-36,33,-3,30,15,-21,3,-21,18,-33,0,0,0,-18,9,27,3,-15,-6,9,0,9,-3,24,-33,36,3,-27,0,-27,-3,-36,0,-33,-12,-24,0,-3,-12,-12,15,21,9,21,9,24,27,-24,-27,-30,-9,27,-3,24,3,-9,3,-9,12,-24,-3,27,-12,15,-12,15,-6,27,-9,24,-12,30,-12,36,-12,36,-3,27,-3,24,6,24,9,30,0,24,0,15,0,15,0,15,0,15,0,15,0,15,0,12,0,12,0,12,0,12,9,30,-9,30,-12,33,-9,30,-12,27,9,-30,3,-36,36,36,-9,27,0,-36,3,-30,-6,27,-6,27,-3,21,-3,30,0,-21,3,-21,0,-21,12,-9,-9,30,-6,33,-3,12,12,27,-3,24,-12,36,-12,36,-3,30,0,-24,3,-24,-3,-24,-12,-27,-24,-27,3,9,-3,15,0,12,0,12,3,9,-15,-12,3,-3,-12,30,12,-24,6,-33,0,27,-3,-6,12,-30,3,-30,6,9,-12,-15,18,36,9,9,21,3,3,-12,3,-6,3,9,3,9,6,12,-3,30,3,-30,-6,15,-6,15,-6,15,0,12,9,-36,-9,27,-18,-27,3,-12,6,-6,-24,-18,-9,-12,9,-12,-12,30,-6,9,-6,33,-15,-18,-6,-36,-3,12,3,12,-3,-36,-6,3,-9,-18,0,-27,12,9,-3,12,-3,36,9,-3,0,-3,0,0,0,-21,3,27,6,27,9,30,-3,36,0,0,-3,27,-3,30,12,21,-3,-24,-9,21,-9,21,0,15,-6,-9,-3,-18,18,-24,-9,-12,3,-33,3,-30,0,12,-12,-24,-6,-21,-3,-21,-3,-21,6,-9,6,-9,9,27,9,27,9,27,21,27,18,24,18,27,18,24,15,27,15,27,9,27,15,21,-3,24,0,9,0,6,0,6,0,9,0,0,9,-33,3,-30,-6,12,12,-15,3,-15,12,30,-3,24,-3,21,0,-36,3,15,21,-18,-36,-36,-3,24,6,-36,6,-36,3,12,-12,18,3,12,-3,33,-6,33,0,-24,-6,-36,-9,24,12,36,0,-36,3,-3,-9,36,-9,36,-9,36,-9,33,12,27,3,24,6,-30,3,-33,0,-27,0,-27,0,-30,3,-30,3,-33,-3,18,-6,21,-6,27,0,9,12,-12,0,33,-3,33,-3,33,-3,33,3,36,9,24,9,24,6,21,3,21,9,27,9,27,0,12,3,12,-6,3,0,24,-3,24,0,24,-3,24,-9,-9,3,-15,0,-24,18,6,18,6,6,12,18,6,6,15,18,6,6,15,6,12,6,12,-3,27,6,27,6,27,6,27,6,27,6,27,-21,-33,-36,36,-6,-21,0,-9,-9,-33,-36,6,3,-30,0,-30,0,-30,12,-21,6,27,6,21,12,0,-6,27,-3,24,-6,27,0,3,-3,9,0,-36,18,36,21,36,18,36,27,36,18,33,18,33,-9,30,-6,33,-6,33,-3,33,-6,27,-9,30,-6,30,-6,30,-6,33,-33,9,9,15,9,27,0,-6,3,-24,-27,27,0,-18,-36,21,-3,-27,0,-24,3,-30,-3,30,0,24,-3,24,0,-21,-6,30,9,30,9,30,9,30,3,12,0,12,0,9,0,9,-3,27,6,27,-3,0,-3,27,-6,12,-3,24,9,30,3,18,3,21,6,21,-6,21,-6,-36,9,-3,-9,33,-3,-33,0,-27,0,0,3,-24,9,-27,-6,-21,-6,-27,30,-18,12,-30,3,3,0,0,-6,18,12,-15,-3,30,18,36,0,18,-3,18,3,12,3,-24,-12,-15,-3,21,-6,-36,-6,27,3,12,-6,18,9,-21,3,-3,-6,-18,0,-9,-15,-30,18,-15,0,-30,3,-27,3,-36,12,-3,-36,36,-12,36,-6,30,-30,21,15,-24,0,-24,3,-24,3,-24,6,-24,3,-30,6,-30,3,-30,3,-30,3,-24,3,-24,6,-24,3,-24,3,-24,3,-24,9,-33,-3,-24,12,-21,-36,3,0,21,-3,21,-3,12,9,-36,15,-36,-24,30,9,30,9,30,0,0,-3,21,-36,3,9,18,-6,-27,-9,-9,0,30,0,24,-6,30,3,-9,3,-6,-6,-15,15,-36,3,-3,3,-3,9,-9,-6,-30,6,30,6,-3,27,-24,18,-3,18,21,18,21,18,21,18,21,12,27,9,27,12,27,21,21,21,21,21,21,18,6,18,3,18,6,18,6,-3,24,-3,0,-3,0,6,27,0,12,0,12,-6,33,3,-18,-3,-33,-3,3,-9,-15,-12,24,3,-30,9,30,-3,-3,0,30,-3,30,0,9,-36,33,-36,12,-36,36,0,-18,0,15,15,15,6,-36,-9,27,3,-36,12,-27,21,-36,9,-30,33,36,-3,9,-12,33,3,-3,-9,27,-6,30,18,-30,0,-21,3,-18,18,-24,30,-30,-3,-36,3,-24,-21,18,0,-9,-21,18,-9,27,0,-33,0,36,-9,-30,30,-24,-3,18,3,9,0,-36,18,33,15,33,27,36,27,36,-9,-24,-15,-27,-15,-27,-15,-27,-15,-27,-36,36,-36,36,9,30,9,30,-3,33,9,-30,-3,-30,0,9,6,-15,27,-24,-3,24,-6,-36,-21,-36,15,-21,-27,-15,-15,-24,-3,3,-15,-12,-21,-21,12,-12,18,-24,21,-6,33,27,15,-30,12,-27,3,-9,0,-27,3,-21,-6,12,9,-33,3,-18,3,-24,6,27,-15,21,-36,-36,-9,-21,36,36,9,-30,-6,-36,-30,-12,21,24,0,-24,-12,24,-9,-33,-9,-9,12,-12,-9,-9,-27,-9,-27,-9,3,15,9,-27,6,-36,21,36,-6,-33,-12,-36,-12,-33,-12,-33,-12,-33,-12,-33,18,-24,-15,-36,-18,-33,-12,24,18,-6,-9,-6,3,-18,-3,9,0,24,3,-18,0,0,0,0,3,21,6,-36,-6,0,-9,15,-3,15,-18,-27,-15,-3,18,36,-9,-27,3,-36,-6,15,33,-12,9,-30,0,6,-12,24,-12,27,-3,27,-9,24,-12,-12,0,-27,0,-21,0,-21,0,-21,0,-21,15,-3,3,18,3,18,-3,30,3,24,-9,27,-12,27,-9,-33,-9,21,-3,-33,-6,18,9,30,-3,-33,-3,-12,3,-30,-3,33,0,27,9,12,-3,-12,0,9,3,12,-3,24,0,9,3,-36,6,-36,0,0,-6,30,-3,18,9,-36,3,-33],"src":"photo.json?v=0fa9c244","bytes":3563849}</script>
-<script type="application/octet-stream" id="d-data" data-src="data.bin?v=200cf174" data-size="127151"></script>
-<script type="application/octet-stream" id="d-body" data-src="body.bin?v=d0df4fa4" data-size="1419737"></script>
-<script type="application/octet-stream" id="d-lines" data-src="lines.bin?v=dccdbbd8" data-size="1022203"></script>
-<script type="application/octet-stream" id="d-corner" data-src="corner.bin?v=8f35027f" data-size="32973"></script>
+<script type="application/json" id="d-photo">{"to":[0.0020016256203665003,0.0001084379154429401,3.507350943808999,-0.00039032982511593323,3.737066421407235e-06,6.8944030460001786e-06,-0.00010865694793693626,0.001997588190086098,6.775234629296091,7.459129521823328e-06,0.00019555917349469543,7.997810652843361e-07],"size":[8,14],"px":512,"base":"p/","v":"a122f016","over":"o.webp","bytes":202384,"levels":[{"n":1,"have":"NH7//j4+Pj4+PnwcCBA="},{"n":4,"have":"AAAHAAAP3wAAD98AAA/fAIB/HADA/wEA4P93DuD/fw/g//8/+P//P/j//z/4//9/wP//f8D//3+A//9/AP//H8D//wDw//8A8P//APD/PwCw/z8A8P//APD//wDA//8AwP//AMD//wDA//8AwP//AOD//wDg//8A4P//APD//wDw//8A8P//APD//wDw//8A8P//APD//wDw//8A8P//AAD//wEA/8cBAP7HAQD+xwEA/gMAAPwBAAD8AQAA/AEAAPAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAABwA="}]}</script>
+<script type="application/json" id="d-cells">{"n":7545,"focus":[-298.2386321971196,299.030617877456,600.0],"data":"data.bin?v=200cf174","size":127151,"cells":[["g/0.bin?v=d1c00c4a",23844,107,-761.5,-3137.0,-417.1,-2295.8,12.1],["g/1.bin?v=2f9508ec",1247,9,-1138.1,-2279.5,-780.1,-2168.9,9.2],["g/2.bin?v=ac5b4a17",28359,233,-755.8,-2292.2,-385.2,-1445.7,19.0],["g/3.bin?v=1454f22b",37829,250,-427.0,-3090.9,-30.0,-2268.5,12.2],["g/4.bin?v=aa6aa819",23995,189,-37.4,-2860.8,358.3,-2264.4,14.9],["g/5.bin?v=af2fcb37",32308,298,-427.0,-2271.2,18.4,-1428.0,21.7],["g/6.bin?v=5368f44c",36397,324,-37.4,-2267.6,369.3,-1398.6,16.0],["g/7.bin?v=f511bdce",3007,17,-1199.0,-1137.2,-952.8,-786.8,12.4],["g/8.bin?v=0db882da",12683,55,-724.0,-1437.7,-361.1,-747.5,18.8],["g/9.bin?v=3f21a591",2619,8,-866.6,-566.6,-793.3,207.5,15.4],["g/10.bin?v=40658907",77916,315,-812.5,-562.2,-405.2,286.0,36.8],["g/11.bin?v=3332fea4",47386,400,-424.7,-1452.9,-17.8,-549.0,37.2],["g/12.bin?v=0d145dd0",26062,187,-39.8,-1444.6,370.3,-598.9,17.7],["g/13.bin?v=f00c6db9",75631,274,-426.6,-609.5,-6.3,263.0,37.0],["g/14.bin?v=0017bf58",38356,200,-36.9,-609.7,373.9,245.8,20.8],["g/15.bin?v=3857ca42",7282,38,349.9,-3088.5,837.0,-2223.4,14.6],["g/16.bin?v=3f927f68",1704,16,791.7,-3066.5,1051.4,-2240.9,14.2],["g/17.bin?v=ade3b030",37776,282,348.3,-2256.4,773.5,-1419.1,14.7],["g/18.bin?v=da39ae0a",29066,171,761.7,-2257.8,1177.4,-1415.8,31.0],["g/19.bin?v=1bff9e46",150,1,1324.3,-3056.5,1340.4,-3038.8,6.9],["g/20.bin?v=bb924a09",3042,18,1587.6,-2379.5,1825.4,-2268.0,10.8],["g/21.bin?v=1c9b81c2",16373,132,1172.2,-2268.1,1595.7,-1594.5,12.3],["g/22.bin?v=c231ac64",32493,165,1583.6,-2279.8,2004.2,-1492.8,11.9],["g/23.bin?v=b77839ed",37412,166,352.9,-1428.1,755.5,-908.2,12.2],["g/24.bin?v=923f9135",15190,55,764.3,-1424.9,1180.3,-425.0,10.2],["g/25.bin?v=ba87d155",28763,226,348.5,-597.3,765.6,242.5,11.2],["g/26.bin?v=f622638d",31676,288,762.7,-497.1,1160.8,363.9,13.9],["g/27.bin?v=a3e65c26",1670,5,1170.3,-1356.5,1230.6,-1246.3,8.3],["g/28.bin?v=5c65b11e",55322,176,-1272.0,256.0,-851.4,968.1,43.1],["g/29.bin?v=f11b52bf",54566,441,-884.6,231.7,-415.6,913.3,36.5],["g/30.bin?v=6fd3d59f",14802,90,-1295.1,964.0,-875.0,1450.6,19.8],["g/31.bin?v=bbe9bbc5",22843,208,-875.6,926.6,-380.1,1626.8,18.2],["g/32.bin?v=38008791",70814,568,-473.7,233.8,-39.6,1132.3,36.6],["g/33.bin?v=7107ddc6",38229,586,-60.8,260.4,442.2,1077.6,19.6],["g/34.bin?v=45c400e5",11414,36,-462.4,1095.3,-50.6,1813.1,27.7],["g/35.bin?v=0cdc05a7",22707,60,-56.4,1101.8,378.8,1958.5,26.3],["g/36.bin?v=fdb3f6e9",794,3,-499.5,2022.3,-459.2,2402.2,11.3],["g/37.bin?v=86b9359e",7717,43,-473.2,2161.3,-82.0,2531.9,11.4],["g/38.bin?v=df01812f",15702,140,-100.9,1917.7,282.6,2684.1,18.9],["g/39.bin?v=a8089029",694,7,136.0,3531.8,200.6,3611.6,6.8],["g/40.bin?v=f6cb408d",37103,517,355.9,232.8,747.0,1088.2,17.3],["g/41.bin?v=54fa78e6",32543,158,738.7,234.9,1096.1,1082.1,21.8],["g/42.bin?v=397ae038",3818,64,349.7,1087.8,861.7,1863.0,14.5],["g/43.bin?v=ec66fb7f",6308,19,785.2,1108.3,1161.2,2001.3,12.8]],"first":[-602,45,300,2.5],"walls":"walls/walls.json?v=6af478b4"}</script>
 <script>
 "use strict";
 (async () => {
 const $ = (id) => document.getElementById(id);
 const back = document.querySelector(".top a");             // a page of the site has a way back to the town's flat map; a page of its own has none
-const fail = (why) => { $("wait")?.remove(); document.body.classList.add("off"); $("fail").hidden = false; $("fail").textContent = why; if (back) { const a = Object.assign(document.createElement("a"), { href: back.href, textContent: "See the flat map" }); $("fail").append(document.createElement("br"), a); } };
-const narrow = matchMedia("(max-width: 760px)"), tools = document.querySelector(".tools"), top = document.querySelector(".top"), home = tools.nextSibling;
-const seat = () => { if (narrow.matches) top.append(tools); else home.parentNode.insertBefore(tools, home); };
-narrow.addEventListener("change", seat); seat();
+if (back) back.setAttribute("aria-label", "OKRA home");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches, narrow = matchMedia("(max-width: 760px)"), tools = document.querySelector(".tools");
 const quiet = (on) => tools.querySelectorAll(".seg").forEach((x) => { x.inert = on; });        // a button does nothing before there is a map
 quiet(true);
-const parts = ["d-data", "d-body", "d-corner"], whole = parts.reduce((s, id) => s + +($(id).dataset.size || 0), 0); let had = 0;
-const said = (n) => { had += n; if (whole && $("wait")) $("wait").textContent = `Loading the map, ${Math.min(99, Math.round(100 * had / whole))} % of ${Math.max(1, Math.round(whole / 1e6))} MB`; };
-const load = async (id) => {                              // the bytes are in the page, or in a file beside it (`data-src`, a page split for a site)
-  const el = $(id), from = el.dataset.src, s = from ? "" : atob(el.textContent.trim());
-  el.remove();
-  const got = from && await fetch(from);
-  if (from && !got.ok) throw new Error(`${from}: ${got.status}`);
-  const counted = new TransformStream({ transform(bytes, on) { if (parts.includes(id)) said(bytes.length); on.enqueue(bytes); } });
-  const stream = from ? got.body.pipeThrough(counted) : new Blob([Uint8Array.from(s, (c) => c.charCodeAt(0))]).stream();
-  return new Response(stream.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+// Sheets: the card, the key, the sources and the cities rise from below (to the side on a wide screen), one at a time; the phone's Back closes one.
+let shown = null, pushed = false, skip = false, opener = null, shutCard = () => {};
+function show(el) {
+  if (shown && shown !== el) { if (shown === $("tip")) shutCard(); shown.hidden = true; } else if (!shown) opener = document.activeElement;
+  shown = el; el.hidden = false; el.scrollTop = 0; el.classList.remove("full"); document.body.classList.add("sheet-on");
+  if (!pushed) try { history.pushState({ sheet: 1 }, ""); pushed = true; } catch { /* a page from a file */ }
+  el.focus({ preventScroll: true });
+}
+function shut(fromBack) {
+  if (!shown) return;
+  const el = shown; shown = null; el.hidden = true; document.body.classList.remove("sheet-on"); if (el === $("tip")) shutCard();
+  if (pushed && !fromBack) { skip = true; history.back(); }
+  pushed = false; opener?.focus?.({ preventScroll: true });
+}
+addEventListener("popstate", () => { if (skip) { skip = false; return; } pushed = false; shut(true); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+for (const el of document.querySelectorAll(".sheet")) {
+  el.querySelector(".x").onclick = () => shut();
+  let from = null;                                        // swiped down from its top it goes; swiped up the card opens whole
+  el.addEventListener("touchstart", (e) => { from = e.touches.length === 1 ? [e.touches[0].clientY, el.scrollTop] : null; }, { passive: true });
+  el.addEventListener("touchend", (e) => { if (!from) return; const d = e.changedTouches[0].clientY - from[0]; if (d > 60 && from[1] <= 0) shut(); else if (d < -40 && el.id === "tip" && !el.classList.contains("full")) $("more").click(); });
+}
+$("more").onclick = () => { const full = $("tip").classList.toggle("full"); $("more").textContent = full ? "Less" : "More"; $("more").setAttribute("aria-expanded", String(full)); };
+// the sources: the page's own words, under four headings
+const about = document.querySelector("details");
+{
+  const parts = [...about.children].filter((n) => n.tagName !== "SUMMARY"), heads = ["What the figures are", "How the colour is chosen", "The building shapes and photos", "Sources and credits"];
+  const shapes = parts.findIndex((n) => n.querySelector("#how")), at = new Map([[0, 0]]);
+  if (shapes > 1) at.set(1, 1);
+  if (shapes > 0) { at.set(shapes, 2); at.set(shapes + 1, 3); }
+  parts.forEach((n, i) => { if (at.has(i)) $("src-body").append(Object.assign(document.createElement("h3"), { textContent: heads[at.get(i)] })); $("src-body").append(n); });
+  about.remove();
+}
+$("info").onclick = () => show($("sheet-src"));
+$("keybtn").onclick = () => show($("sheet-key"));
+// the cities: tabs on a wide screen, one button and a sheet on a phone; all four in one order, alike
+const select = tools.querySelector("select");
+let city = document.querySelector("h1").textContent;
+if (select) {
+  const ORDER = ["Olomouc", "Zgorzelec", "Calais", "Maribor"], rank = (n) => (ORDER.indexOf(n) + 1) || 99;
+  const towns = [...select.options].map((o) => ({ name: o.textContent, href: o.value, here: o.defaultSelected })).sort((a, b) => rank(a.name) - rank(b.name));
+  city = towns.find((t) => t.here)?.name || city;
+  const nav = Object.assign(document.createElement("nav"), { className: "tabs" }), button = Object.assign(document.createElement("button"), { id: "citybtn", textContent: `${city} ▾` });
+  nav.setAttribute("aria-label", "City"); button.setAttribute("aria-label", `City: ${city}. Choose another`); button.setAttribute("aria-haspopup", "dialog");
+  for (const t of towns) {
+    const a = Object.assign(document.createElement("a"), { href: t.href, textContent: t.name }); if (t.here) a.setAttribute("aria-current", "page"); nav.append(a);
+    const li = document.createElement("li"), row = Object.assign(document.createElement("a"), { href: t.href }), words = document.createElement("span");
+    if (t.here) row.setAttribute("aria-current", "page");
+    if (back) row.append(Object.assign(document.createElement("img"), { alt: "", loading: "lazy", src: `/3d/${t.name.toLowerCase()}/thumb.webp` }));
+    words.append(Object.assign(document.createElement("b"), { textContent: t.name }), Object.assign(document.createElement("small"), { textContent: "" })); words.lastChild.dataset.city = t.name; row.append(words);
+    if (t.here) row.append(Object.assign(document.createElement("span"), { className: "on", textContent: "✓", ariaHidden: "true" }));
+    li.append(row); $("cities").append(li);
+  }
+  if (back) $("cities").after(Object.assign(document.createElement("a"), { id: "walk", href: `/street/${city.toLowerCase()}/`, textContent: `Walk a street in ${city} →` }));
+  select.replaceWith(nav, button);
+  if (back) $("src-body").append(Object.assign(document.createElement("a"), { href: `/street/${city.toLowerCase()}/`, textContent: `Walk a street in ${city} →` }));
+  let told = false;                                       // the countries as the front page names them
+  button.onclick = () => { show($("sheet-city")); if (back && !told) { told = true; fetch("/data/maps.json").then((r) => r.json()).then((list) => { for (const t of list) { const el = document.querySelector(`#cities [data-city="${t.name}"]`); if (el) el.textContent = t.country; } }).catch(() => {}); } };
+}
+const fail = (why) => {
+  $("wait")?.remove(); document.body.classList.add("off");
+  const box = $("fail"); box.hidden = false; box.textContent = why;
+  if (back) {
+    const acts = Object.assign(document.createElement("div"), { className: "acts" });
+    acts.append(Object.assign(document.createElement("a"), { className: "btn", href: back.href, textContent: "Open the flat map" }));
+    if ($("citybtn")) acts.append(Object.assign(document.createElement("button"), { className: "btn", textContent: "Other cities", onclick: (e) => { e.stopPropagation(); $("citybtn").click(); } }));
+    box.append(acts);
+  }
 };
-const canvas = $("map"), gl = canvas.getContext("webgl2", { antialias: true, alpha: false, preserveDrawingBuffer: true });
+// A page split for a site (scripts/site/split3d.py) says where its parts lie: the figures in one file, the buildings in a file for each neighbourhood, the ones in view first.
+const CELLS = JSON.parse($("d-cells").textContent || "null"); $("d-cells").remove();
+let whole = 0, had = 0;
+const said = (n) => { had += n; if (!whole || !$("wait")) return; const k = Math.min(99, Math.round(100 * had / whole)); $("wait").style.setProperty("--done", k); $("wait").textContent = `Loading ${city}, ${k} %`; };
+const unzip = (stream) => new Response(stream.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+const take = async (url, counts, how) => {                // a file beside the page
+  const got = await fetch(url, how); if (!got.ok) throw new Error(`${url}: ${got.status}`);
+  return unzip(got.body.pipeThrough(new TransformStream({ transform(bytes, on) { if (counts) said(bytes.length); on.enqueue(bytes); } })));
+};
+const load = async (id) => {                              // the bytes are in the page
+  const el = $(id), text = atob(el.textContent.trim()); el.remove();
+  return unzip(new Blob([Uint8Array.from(text, (c) => c.charCodeAt(0))]).stream());
+};
+const canvas = $("map"), gl = canvas.getContext("webgl2", { antialias: true, alpha: false, stencil: true, preserveDrawingBuffer: true });
 if (!gl) return fail("This device cannot show the map in 3D.");
 if (!window.DecompressionStream) return fail("This browser is too old for the 3D map.");
 gl.clearColor(251 / 255, 250 / 255, 246 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT);      // an empty canvas is black: paper, until the map is there
 canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); fail("The browser has put the map away to save memory. Tap here to load it again."); $("fail").onclick = () => location.reload(); $("fail").style.cursor = "pointer"; });
-let edge = null;
-const [data, body, corners] = await Promise.all(parts.map(load)), D = JSON.parse(new TextDecoder().decode(data)), corner = new Float32Array(corners);
-const N = D.b.length;
+let D = null, B = [], N = 0, body = null, lines = null, corners = null, dirty = true, running = false;   // the figures: a split page gets them after the first picture
+let figures = null;
+if (!CELLS) { [figures, body, lines, corners] = await Promise.all(["d-data", "d-body", "d-lines", "d-corner"].map(load)); }
+const read = (bytes) => JSON.parse(new TextDecoder().decode(bytes));
+if (!CELLS) D = read(figures);
+N = CELLS ? CELLS.n : D.count[2];
+function wake() { dirty = true; if (!running) { running = true; requestAnimationFrame(frame); } }     // drawn only when something changes
 
 // colours: the flat map's own
-const EPC = ["#edddb5", "#d5be7b", "#b8a044", "#978522", "#756a16", "#555013", "#383713"], L = [], NOCLASS = "The national method gives no class. The colour orders the middle estimates and says no more.", CLASSNOTE = "";
+const EPC = ["#f6eed5", "#ecdfb0", "#e0ce8b", "#d2bb6a", "#c1a84f", "#ac943c", "#967f2e"], L = [], NOCLASS = "The national method gives no class. A darker colour means more energy.", CLASSNOTE = "";
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const PALE = EPC.map((c) => rgb(c).map((v, i) => Math.round(0.4 * v + 0.6 * [251, 250, 246][i])));
 const FULL = EPC.map(rgb), HALL = rgb("#a18fc4"), NONE = rgb("#d9d5c8"), COLD = rgb("#bcd3e6");
+const houses = () => {
 const B = D.b.map((r, i) => ({ c: r[2], mid: r[4], use: D.uses[r[5]], why: D.reasons[r[6]], line: D.donors[r[7]], p: r[8], v: r[9], year: D.years[r[12]], note: D.notes[r[14]], filled: r[15], x: r[18], how: D.how[i] }));
-let mode = 1;
+  return B;
+};
+let mode = 1;                                               // coloured by the class of the middle estimate, or the likeliest one (the key's two buttons)
 const colour = (b) => {
   if (b.c === -2) return COLD;
   if (b.filled === 2) return HALL;
@@ -148,19 +292,21 @@ const tex = (unit, inside, format, type, data) => {
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
   return t;
 };
-const where = new Float32Array(W * H * 2); where.set(corner.subarray(0, N * 2));
-tex(0, gl.RG32F, gl.RG, gl.FLOAT, where);
+const where = new Float32Array(W * H * 2); if (!CELLS) where.set(new Float32Array(corners).subarray(0, N * 2));
+const heads = new Float32Array(W * H * 3);                // over each building: its middle and its top, for the pin
+const whereAt = tex(0, gl.RG32F, gl.RG, gl.FLOAT, where);
 const paint = new Uint8Array(W * H * 4);
 const repaint = () => {
+  if (!D) return;
   B.forEach((b, i) => { const c = colour(b); paint.set([c[0], c[1], c[2], 255], i * 4); });
   gl.activeTexture(gl.TEXTURE1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, paint);
 };
-tex(1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, paint); repaint();
+tex(1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, paint);
 
 const VERTEX = `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec2 xy; layout(location=1) in float z; layout(location=2) in float who;
-uniform sampler2D where, paint, lean; uniform mat4 view; uniform vec2 focus; uniform float lift, shadow; uniform int chosen;
+uniform sampler2D where, paint, lean; uniform mat4 view; uniform vec2 focus, nudge; uniform float lift, shadow; uniform int chosen, hover;
 out vec3 at; out vec2 spot; flat out vec2 slant; flat out vec3 tone; flat out int id; flat out int picked;
 uniform int pass; uniform float reach;
 void main() {
@@ -169,45 +315,78 @@ void main() {
   ivec2 cell = ivec2(id % ${W}, id / ${W});
   vec2 p = texelFetch(where, cell, 0).xy + xy * .1 - focus;
   float h = z * .1 * lift;
-  tone = texelFetch(paint, cell, 0).rgb; picked = id == chosen ? 1 : 0;
+  tone = texelFetch(paint, cell, 0).rgb; picked = id == chosen ? 1 : chosen >= 0 ? 3 : id == hover ? 2 : 0;
   at = vec3(p, h);
   slant = texelFetch(lean, cell, 0).xy; spot = p + focus + slant * z * .1;       // the photo is taken from one point: a roof is shifted in it by its height
   if (shadow > 0.) { p += vec2(.62, .38) * h; h = .05; }
   gl_Position = view * vec4(p, h, 1.);
+  if (pass == 2 || pass == 4) gl_Position.xy += nudge * gl_Position.w;
+  if (pass == 4 && id != chosen) gl_Position = vec4(2., 2., 2., 1.);
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float; precision highp int;
 in vec3 at; in vec2 spot; flat in vec2 slant; flat in vec3 tone; flat in int id; flat in int picked;
-uniform float lift, shadow; uniform int pass; out vec4 o;
-uniform highp sampler2DArray near, far; uniform highp sampler2D book; uniform vec2 focus, size; uniform mat3x2 to, bend; uniform float skin;
-uniform highp sampler2DArray sharp; uniform highp sampler2D shelf; uniform vec4 onto; uniform ivec2 shelves;
-// the photo at a place: the page's metres to the photo's tiles, the large tile where there is one
+uniform float lift, shadow, ghost, crisp; uniform int pass; uniform vec4 ink; out vec4 o;
+uniform highp sampler2D over, page1, page2; uniform highp sampler2DArray tiles; uniform vec2 focus, size; uniform mat3x2 to, bend; uniform float skin; uniform int split;
+uniform highp sampler2DArray sharp; uniform highp sampler2D shelf; uniform vec4 onto; uniform ivec2 shelves; uniform vec3 edge;
+vec2 gx, gy;                                            // how far the photo's place moves from one pixel to the next, in tiles of the photo
+// one level of the photo over what is under it: its tile where it has arrived, fading in
+void lay(inout vec3 c, highp sampler2D page, vec2 q, float n) {
+  vec2 s = q * n; vec2 t = texelFetch(page, ivec2(floor(s)), 0).rg; if (t.r <= 0.) return;
+  c = mix(c, textureGrad(tiles, vec3(fract(s.x), 1. - fract(s.y), t.r - 1.), gx * vec2(n, -n), gy * vec2(n, -n)).rgb, t.g);
+}
+// the photo at a place: the page's metres to the photo's tiles; the whole city small, the tiles over it as they arrive
 vec4 photo(vec2 p) {
-  vec2 q = to * vec3(p, 1.) + bend * (vec3(p.x * p.y, p.x * p.x, p.y * p.y) * 1e-6); ivec2 t = ivec2(floor(q));
+  vec2 q = to * vec3(p, 1.) + bend * (vec3(p.x * p.y, p.x * p.x, p.y * p.y) * 1e-6);
   if (q.x < 0. || q.y < 0. || q.x >= size.x || q.y >= size.y) return vec4(0.);
   if (shelves.x > 0) {                                  // the publisher's own tiles, as sharp as they come, where they have arrived
     vec2 s = q * onto.xy + onto.zw; ivec2 c = ivec2(floor(s));
     if (c.x >= 0 && c.y >= 0 && c.x < shelves.x && c.y < shelves.y) { float n = texelFetch(shelf, c, 0).r; if (n > 0.) return vec4(textureLod(sharp, vec3(fract(s), n - 1.), 0.).rgb, 1.); }
   }
-  vec2 page = texelFetch(book, t, 0).rg; vec2 uv = vec2(fract(q.x), 1. - fract(q.y));
-  if (page.g > 0.) return vec4(textureLod(near, vec3(uv, page.g - 1.), 0.).rgb, 1.);
-  if (page.r > 0.) return vec4(textureLod(far, vec3(uv, page.r - 1.), 0.).rgb, 1.);
-  return vec4(0.);
+  vec4 g = textureGrad(over, vec2(q.x / size.x, 1. - q.y / size.y), gx / size * vec2(1., -1.), gy / size * vec2(1., -1.));
+  if (g.a < .5) return vec4(0.);
+  vec3 c = min(g.rgb / g.a, 1.);                        // at the city's edge the picture is part clear
+  lay(c, page1, q, 1.);
+  if (split > 1) lay(c, page2, q, float(split));
+  return vec4(c, 1.);
+}
+// how much of the photo stands at a place of the ground: it goes over into paper across the last few hundred metres before the city's photo ends
+float within(vec2 p) {
+  if (edge.y <= 0.) return 1.;
+  vec2 q = to * vec3(p, 1.) / size; vec2 uv = vec2(q.x, 1. - q.y), step_ = 110. / edge.yz; float a = 0.;
+  for (int i = 0; i < 4; i++) {
+    vec4 s = textureLod(over, uv + step_ * vec2(i < 2 ? -1. : 1., i == 1 || i == 3 ? 1. : -1.), edge.x);
+    a += s.a * smoothstep(.02, .14, max(s.r, s.g) / max(s.a, .01));     // the publisher's black beyond its own country is no photo either
+  }
+  vec2 rim = min(uv, 1. - uv) * edge.yz;
+  return smoothstep(.45, .99, a / 4.) * smoothstep(0., 250., min(rim.x, rim.y));
 }
 void main() {
-  if (pass == 3) { vec4 g = photo(spot); if (g.a < .5) discard; o = vec4(mix(g.rgb, vec3(.984, .98, .965), .25), 1.); return; }
+  if (skin > 0. || pass == 3) { mat2 m = mat2(to[0], to[1]); gx = m * dFdx(spot); gy = m * dFdy(spot); }
+  if (pass == 3) {
+    vec4 g = photo(spot); if (g.a < .5) discard; vec3 paper = vec3(.984, .98, .965), c = g.rgb;
+    if (min(min(c.r, c.g), c.b) > .985) c = vec3(.80, .81, .74);          // a hole in the publisher's photo
+    if (crisp > 0.) { vec3 soft = (photo(spot + vec2(.4, 0.)).rgb + photo(spot - vec2(.4, 0.)).rgb + photo(spot + vec2(0., .4)).rgb + photo(spot - vec2(0., .4)).rgb) / 4.; c = clamp(c + (c - soft) * crisp, 0., 1.); }
+    float there = within(spot) * smoothstep(.01, .05, max(g.r, g.g));
+    if (ghost > 0.) { o = vec4(mix(paper, vec3(dot(c, vec3(.3, .6, .1))), ghost * there), 1.); return; }          // colours view: the streets stay, faint and grey
+    o = vec4(mix(paper, mix(c, paper, .06), there), 1.); return;
+  }
   if (pass == 1) { o = vec4(float(id & 255), float((id >> 8) & 255), 1., 255.) / 255.; return; }
-  if (shadow > 0.) { o = vec4(.925, .915, .885, 1.); return; }
-  if (pass == 2) { o = picked == 1 ? vec4(.06, .06, .08, 1.) : vec4(tone * .55, .35 * lift); return; }
+  if (shadow > 0.) { o = skin > 0. ? vec4(.059, .059, .078, .2) : vec4(.925, .915, .885, 1.); return; }
+  if (pass == 4) { o = ink; return; }
+  if (pass == 2) { o = skin > 0. ? vec4(tone, picked == 3 ? .5 : .9) : vec4(tone * .55, mix(.6, .35, lift)); return; }          // with the photo on, every roof keeps a line of its colour
   vec3 n = normalize(cross(dFdx(at), dFdy(at)));      // of the face as drawn: it looks at the viewer, so no sign to choose
   if (!(dot(n, n) > .5)) n = vec3(0., 0., 1.);
   float sun = max(dot(n, normalize(vec3(-.62, -.38, 1.))), 0.);
   float wall = 1. - smoothstep(.2, .5, n.z);
   float side = .5 + .5 * dot(normalize(n.xy + 1e-5), normalize(vec2(-.62, -.38)));
-  float light = mix(mix(.86, 1.04, sun), mix(.66, .9, side), wall);
-  light *= mix(1., .9 + .1 * smoothstep(0., 7., at.z), wall);
+  float light = mix(mix(.86, 1.04, sun), mix(.72, 1., side), wall);
+  light *= mix(1., .85 + .15 * smoothstep(0., 3., at.z), wall);
   vec3 c = tone * mix(1., light, lift);
-  if (skin > 0. && wall < .5) { vec4 g = photo(spot); if (g.a > .5) c = mix(c, g.rgb * mix(1., light, .5 * lift), skin); }
+  if (skin > 0. && wall < .5) {
+    vec4 g = photo(spot); float lum = dot(g.rgb, vec3(.3, .6, .1));
+    if (g.a > .5) c = mix(c, mix(g.rgb * mix(1., light, .5 * lift), clamp(tone * (.45 + 1.1 * lum), 0., 1.), mix(.45, .2, lift)), skin);          // the whole photo, lightly tinted with the colour
+  }
   if (skin > 0. && wall > .5) {                        // where the photo was taken from the side it shows this wall, foot to eave: its windows under the class colour, against the wall's own middle tone, so that a wall in shade keeps its class
     vec2 out_ = normalize(n.xy + 1e-5), along = vec2(-out_.y, out_.x); float shown = smoothstep(.10, .22, -dot(out_, slant));
     if (shown > 0.) {
@@ -217,7 +396,8 @@ void main() {
       if (g.a > .5) c = mix(c, mix(g.rgb, c, .8) * clamp(pow(here / mean, .9), .55, 1.45), shown * skin);
     }
   }
-  o = vec4(picked == 1 ? mix(c, vec3(1.), .25) : c, 1.);
+  if (picked == 3) c = mix(c, vec3(.3, .3, .32), .3);          // one building is chosen: the others step back
+  o = vec4(picked == 2 ? mix(c, vec3(1.), .12) : c, 1.);
 }`;
 const program = gl.createProgram();
 for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
@@ -227,59 +407,218 @@ for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRA
   gl.attachShader(program, s);
 }
 gl.linkProgram(program); gl.useProgram(program);
-const U = Object.fromEntries(["where", "paint", "view", "focus", "lift", "shadow", "chosen", "pass", "near", "far", "book", "size", "to", "bend", "skin", "reach", "lean", "sharp", "shelf", "onto", "shelves"].map((k) => [k, gl.getUniformLocation(program, k)]));
+const U = Object.fromEntries(["where", "paint", "view", "focus", "nudge", "ink", "ghost", "crisp", "lift", "shadow", "chosen", "hover", "pass", "over", "tiles", "page1", "page2", "split", "size", "to", "bend", "skin", "reach", "lean", "sharp", "shelf", "onto", "shelves", "edge"].map((k) => [k, gl.getUniformLocation(program, k)]));
 gl.uniform1i(U.where, 0); gl.uniform1i(U.paint, 1);
-const shape = (bytes) => {
+const vao = (vertices, index) => {
   const a = gl.createVertexArray(); gl.bindVertexArray(a);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
   gl.vertexAttribPointer(0, 2, gl.SHORT, false, 8, 0); gl.vertexAttribPointer(1, 1, gl.UNSIGNED_SHORT, false, 8, 4); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_SHORT, false, 8, 6);
   for (const i of [0, 1, 2]) gl.enableVertexAttribArray(i);
+  if (index) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); }
   return a;
 };
-const solid = shape(body), ground = shape(new Int16Array([-1, -1, 0, 0, 1, -1, 0, 0, 1, 1, 0, 0, -1, -1, 0, 0, 1, 1, 0, 0, -1, 1, 0, 0]));
-
+const buffer = (bytes) => { const b = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); return b; };
+const ground = vao(buffer(new Int16Array([-1, -1, 0, 0, 1, -1, 0, 0, 1, 1, 0, 0, -1, -1, 0, 0, 1, 1, 0, 0, -1, 1, 0, 0])));
+// a neighbourhood: its box (metres east and north, from and to, and its height), its triangles, its edge lines
+const cells = CELLS ? CELLS.cells.map(([url, bytes, n, ...box]) => ({ url, bytes, box, got: false, asked: false, tries: 0 }))
+  : [{ got: true, box: null, count: D.count[0], solid: vao(buffer(body)), edges: D.count[1], edge: vao(buffer(lines)) }];
+body = lines = corners = null;
 // the orthophoto, where the page carries one: all of the city small, the middle large; it is unpacked when first asked for
 const X = JSON.parse($("d-photo").textContent); $("d-photo").remove();
 let skin = 0, ready = false;
-gl.uniform1i(U.near, 2); gl.uniform1i(U.far, 3); gl.uniform1i(U.book, 4); gl.uniform1i(U.lean, 5);
+gl.uniform1i(U.over, 2); gl.uniform1i(U.tiles, 3); gl.uniform1i(U.page1, 4); gl.uniform1i(U.lean, 5); gl.uniform1i(U.page2, 8);
 const tilts = new Float32Array(W * H * 2); if (X && X.lean) X.lean.forEach((v, i) => { tilts[i] = v / 100; });
-tex(5, gl.RG32F, gl.RG, gl.FLOAT, tilts);
-const sheets = (unit, px, n) => {
-  gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, px, px, Math.max(1, n));
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-};
-const noPhoto = (e) => { console.error(e); $("soon").hidden = true; const f = document.getElementById("fail"); f.hidden = false; f.textContent = "The photo could not be loaded. The colours still work."; ready = false; document.querySelector('[data-skin="0"]').click(); };
-// the photo comes after the map, on a weak line half a minute later: until it lies on the roofs the page says so
-const soon = (k) => { $("soon").hidden = k >= 1 || !skin; $("soon").textContent = `The aerial photo is still loading, ${Math.min(99, Math.round(100 * k))} %`; };
+const tiltsAt = tex(5, gl.RG32F, gl.RG, gl.FLOAT, tilts);
+const noPhoto = (e) => { console.error(e); $("soon").hidden = true; unveil(); const f = document.getElementById("fail"); f.hidden = false; f.textContent = "The photo could not be loaded. The colours still work."; setTimeout(() => { f.hidden = true; }, 6000); ready = false; document.querySelector('[data-skin="0"]').click(); };
+// the photo comes after the map, on a weak line some seconds later: until it lies on the roofs the page says so
+const soon = (k) => { $("soon").hidden = k >= 1 || !skin || !!$("wait"); $("soon").textContent = `The aerial photo is still loading, ${Math.min(99, Math.round(100 * k))} %`; };
+// The photo in tiles by distance. The whole city is one small picture; over it come the tiles of the levels, those the view can show the difference of,
+// the nearest first, a few at a time, into a fixed number of places; a tile far away gives up its place to a nearer one.
+const phone = Math.min(innerWidth, innerHeight) <= 760 || (navigator.deviceMemory || 8) <= 4;
+const ROOM = CELLS && CELLS.walls ? (phone ? 48 : 112) : phone ? 64 : 144,      // the walls' pictures take their part of the budget
+   AT_ONCE = 4, FADE = 260;
+let levels = [], places = [], waiting = new Map(), mips = 1, TILE = 512, fading = false;
+const dataPicture = (b64) => fetch("data:image/jpeg;base64," + b64).then((r) => r.blob()).then(createImageBitmap);
+const pictureAt = async (url, how) => { const r = await fetch(url, how); if (!r.ok) throw new Error(`${url}: ${r.status}`); return createImageBitmap(await r.blob()); };
+function texture(unit, target, filters) {
+  gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, gl.createTexture());
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filters[0]], [gl.TEXTURE_MAG_FILTER, filters[1]], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(target, k, v);
+  const any = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (any && filters[0] === gl.LINEAR_MIPMAP_LINEAR) gl.texParameterf(target, any.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(any.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+}
+function deck(n, has, load, unit) {
+  const [w, h] = X.size, table = new Float32Array(w * n * h * n * 2);
+  texture(unit, gl.TEXTURE_2D, [gl.NEAREST, gl.NEAREST]);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, w * n, h * n, 0, gl.RG, gl.FLOAT, table);
+  return { n, w: w * n, h: h * n, has, load, unit, table, stale: false };
+}
+const tell = (l) => { gl.activeTexture(gl.TEXTURE0 + l.unit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, l.w, l.h, gl.RG, gl.FLOAT, l.table); l.stale = false; wake(); };
 async function unpackPhoto() {
+  if (!X) return;
   ready = true; soon(0);
-  if (X.src) {                                          // the pictures, where they are a file of their own
-    const r = await fetch(X.src); if (!r.ok) throw new Error(`${X.src}: ${r.status}`);
-    let had = 0;
-    const counted = new TransformStream({ transform(bytes, on) { had += bytes.length; soon(0.9 * Math.min(1, had / (X.bytes || Infinity))); on.enqueue(bytes); } });
-    Object.assign(X, await new Response(r.body.pipeThrough(counted)).json());
+  const [w, h] = X.size; let over;
+  if (X.base) {                                         // files beside the page
+    TILE = X.px;
+    over = await pictureAt(`${X.base}${X.over}?v=${X.v}`, { priority: "high" });
+  } else {                                              // a page that carries its pictures: the whole city small, the middle large
+    TILE = X.near[0];
+    const [px, tiles] = X.far; over = document.createElement("canvas"); over.width = w * px; over.height = h * px; const on = over.getContext("2d");
+    for (let k = 0; k < tiles.length; k++) { const [i, j, jpg] = tiles[k], image = await dataPicture(jpg); on.drawImage(image, i * px, (h - 1 - j) * px); image.close(); if (k % 24 === 0) soon(0.9 * k / tiles.length); }
   }
-  const [w, h] = X.size, book = new Float32Array(w * h * 2);
-  gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
-  gl.uniform2f(U.size, w, h); const t = X.to; gl.uniformMatrix3x2fv(U.to, false, [t[0], t[6], t[1], t[7], t[2], t[8]]); gl.uniformMatrix3x2fv(U.bend, false, [t[3], t[9], t[4], t[10], t[5], t[11]]);
-  for (const [unit, side, [px, tiles]] of [[3, 0, X.far], [2, 1, X.near]]) {
-    sheets(unit, px, tiles.length);
-    let n = 0;
-    for (const [i, j, jpg] of tiles) {
-      const image = await createImageBitmap(await (await fetch("data:image/jpeg;base64," + jpg)).blob());
-      gl.activeTexture(gl.TEXTURE0 + unit); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, n, px, px, 1, gl.RGBA, gl.UNSIGNED_BYTE, image);
-      book[(j * w + i) * 2 + side] = ++n; image.close();
-      if (n % 6 === 0) soon(0.9 + 0.1 * (side ? X.far[1].length + n : n) / (X.far[1].length + X.near[1].length));
-      if (n % 6 === 0 || n === tiles.length) { gl.activeTexture(gl.TEXTURE4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, w, h, 0, gl.RG, gl.FLOAT, book); dirty = true; }
+  texture(2, gl.TEXTURE_2D, [gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR]);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, over); gl.generateMipmap(gl.TEXTURE_2D);
+  { const t = X.to, side = Math.hypot(t[7], t[6]) / Math.abs(t[0] * t[7] - t[1] * t[6]), m = side * w / over.width; gl.uniform3f(U.edge, Math.max(0, Math.log2(150 / m)), side * w, side * h); }
+  const t = X.to; gl.uniform2f(U.size, w, h); gl.uniformMatrix3x2fv(U.to, false, [t[0], t[6], t[1], t[7], t[2], t[8]]); gl.uniformMatrix3x2fv(U.bend, false, [t[3], t[9], t[4], t[10], t[5], t[11]]);
+  mips = 1 + Math.min(3, Math.floor(Math.log2(TILE)));
+  const room = X.base ? ROOM : Math.max(1, Math.min(ROOM, X.near[1].length));
+  texture(3, gl.TEXTURE_2D_ARRAY, [gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR]);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mips, gl.RGBA8, TILE, TILE, room);
+  places = Array(room).fill(null);
+  if (X.base) levels = X.levels.map((l, k) => {
+    const bits = atob(l.have), has = (i, j) => (bits.charCodeAt((j * w * l.n + i) >> 3) >> ((j * w * l.n + i) & 7)) & 1;
+    return deck(l.n, has, (i, j) => pictureAt(`${X.base}${l.n}/${i}_${j}.webp?v=${X.v}`), k ? 8 : 4);
+  });
+  else { const held = new Map(X.near[1].map(([i, j, jpg]) => [i + j * w, jpg])); levels = [deck(1, (i, j) => held.has(i + j * w), (i, j) => dataPicture(held.get(i + j * w)), 4)]; }
+  gl.uniform1i(U.split, levels.length > 1 ? levels[1].n : 1);
+  soon(1); wake(); wish();
+}
+const small = [0, 1, 2].map(() => document.createElement("canvas"));
+function put(k, image) {                                // a tile into its place, with its smaller copies
+  gl.activeTexture(gl.TEXTURE3);
+  let from = image;
+  for (let m = 0; m < mips; m++) {
+    const side = TILE >> m;
+    if (m || image.width !== TILE) { const c = small[m % 3]; c.width = c.height = side; c.getContext("2d").drawImage(from, 0, 0, side, side); from = c; }
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, m, 0, 0, k, side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, from);
+  }
+}
+// what the view would show sharper with a tile: by level, the nearest first
+let want = [], wanted = new Set();
+const failed = new Map();                               // a tile that fails three times is left out
+function wish() {
+  if (!levels.length || !skin) return;
+  const M = matrix(), at = (x, y) => { const dx = x - cam.x, dy = y - cam.y; return [M[0] * dx + M[4] * dy + M[12], M[1] * dx + M[5] * dy + M[13], M[3] * dx + M[7] * dy + M[15]]; };
+  const f = 1 / Math.tan(FOV * (1 - 0.94 * ease()) / 2), scale = canvas.height / 2 * f, t = X.to;
+  // the page's metres of a place in the grid of tiles (the flat part of `to` is enough to choose by)
+  const det = t[0] * t[7] - t[1] * t[6], xy = (u, v) => [((u - t[2]) * t[7] - (v - t[8]) * t[1]) / det, ((v - t[8]) * t[0] - (u - t[2]) * t[6]) / det];
+  const side = Math.hypot(xy(1, 0)[0] - xy(0, 0)[0], xy(1, 0)[1] - xy(0, 0)[1]);                      // metres of one tile
+  const found = [];
+  for (const l of levels) {
+    const m = side / l.n, coarser = l === levels[0] ? side * X.size[0] / Math.min(2048, X.size[0] * 128) : levels[0].n * side / TILE;
+    const [u, v] = [t[0] * cam.x + t[1] * cam.y + t[2], t[6] * cam.x + t[7] * cam.y + t[8]].map((q) => q * l.n);
+    const reach = Math.min(40, Math.ceil(cam.far * 2.6 / m) + 1);
+    for (let j = Math.max(0, Math.floor(v) - reach); j <= Math.min(l.h - 1, Math.floor(v) + reach); j++) {
+      for (let i = Math.max(0, Math.floor(u) - reach); i <= Math.min(l.w - 1, Math.floor(u) + reach); i++) {
+        if (!l.has(i, j)) continue;
+        const [x, y] = xy((i + 0.5) / l.n, (j + 0.5) / l.n), [cx, cy, cw] = at(x, y), rim = m * 0.75;
+        if (cw < -rim || Math.abs(cx) > cw + rim * f * canvas.height / canvas.width || Math.abs(cy) > cw + rim * f) continue;          // out of sight
+        const near = Math.max(cam.far * 0.25, cw - rim), dense = scale / near;                             // pixels of the screen a metre, at its near edge
+        if (dense * coarser < 1.25) continue;                                                              // the level below is already as fine as the screen
+        found.push([levels.indexOf(l) * 0.6 + Math.log2(Math.max(1, near / cam.far)) + Math.hypot(cx, cy) / Math.max(1, cw) * 0.5, l, i, j]);
+      }
     }
   }
-  soon(1);
+  found.sort((a, b) => a[0] - b[0]); found.length = Math.min(found.length, places.length);
+  want = found; wanted = new Set(found.map((f) => `${f[1].n}/${f[2]}_${f[3]}`));
+  fetchSome();
+}
+function fetchSome() {
+  if (CELLS && !complete()) return;                     // on a weak line the sharper tiles wait until the buildings in view are there
+  for (const [, l, i, j] of want) {
+    if (waiting.size >= AT_ONCE) return;
+    const key = `${l.n}/${i}_${j}`;
+    if (waiting.has(key) || failed.get(key) >= 3 || places.some((p) => p && p.key === key)) continue;
+    waiting.set(key, true);
+    l.load(i, j).then((image) => {
+      waiting.delete(key);
+      if (wanted.has(key)) {
+        let k = places.indexOf(null);
+        if (k < 0) { let old = Infinity; places.forEach((p, n) => { if (!wanted.has(p.key) && p.used < old) { old = p.used; k = n; } }); }
+        if (k >= 0) {
+          const gone = places[k]; if (gone) { gone.level.table[gone.cell * 2] = 0; tell(gone.level); }
+          put(k, image);
+          const cell = j * l.w + i; places[k] = { key, level: l, cell, born: performance.now(), used: performance.now() };
+          l.table[cell * 2] = k + 1; l.table[cell * 2 + 1] = still ? 1 : 0; l.stale = true; fading = true; wake();
+        }
+      }
+      image.close(); fetchSome();
+    }).catch((e) => { console.warn(e); failed.set(key, (failed.get(key) || 0) + 1); setTimeout(() => { waiting.delete(key); fetchSome(); }, 8000); });      // its place in the queue is held a while, so that a dead line is not asked at once again
+  }
+}
+function fade() {                                       // tiles that have just arrived come in softly
+  const now = performance.now(); let more = false;
+  for (const p of places) {
+    if (!p) continue;
+    if (wanted.has(p.key)) p.used = now;
+    const a = p.level.table[p.cell * 2 + 1];
+    if (a < 1) { const b = still ? 1 : Math.min(1, (now - p.born) / FADE); p.level.table[p.cell * 2 + 1] = b; p.level.stale = true; more ||= b < 1; }
+  }
+  for (const l of levels) if (l.stale) tell(l);
+  fading = more;
 }
 
+// A neighbourhood's file (view_3d.cell) back to triangles and lines: every corner once, a triangle's corners by how far back from the newest they are,
+// a line as a mark on a triangle's side. Numbers lie as all their low bytes, then all their high bytes.
+function unpack(c, bytes) {
+  const [nb, nv, nt, ne] = new Uint32Array(bytes, 0, 4), u = new Uint8Array(bytes); let o = 16;
+  const plain = (n) => { const a = new Uint16Array(n); for (let i = 0; i < n; i++) a[i] = u[o + i] | u[o + n + i] << 8; o += 2 * n; return a; };
+  const signed = (n) => { const a = plain(n), s = new Int32Array(n); for (let i = 0; i < n; i++) s[i] = (a[i] >>> 1) ^ -(a[i] & 1); return s; };
+  const ids = plain(nb), east = signed(nb), north = signed(nb), lx = signed(nb), ly = signed(nb), vn = plain(nb), tn = plain(nb), dx = signed(nv), dy = signed(nv), dz = signed(nv), back = plain(nt * 3);
+  const marks = u.subarray(o, o + nt), extra = new Uint32Array(bytes.slice(o + nt, o + nt + ne * 8));
+  const vertices = new Int16Array(nv * 4), Index = nv > 65536 ? Uint32Array : Uint16Array, tris = new Index(nt * 3);
+  let edges = extra.length; for (let t = 0; t < nt; t++) edges += 2 * ((marks[t] & 1) + (marks[t] >> 1 & 1) + (marks[t] >> 2 & 1));
+  const side = new Index(edges); side.set(extra);
+  let id = 0, e = 0, n = 0, v = 0, t = 0, m = extra.length;
+  for (let k = 0; k < nb; k++) {
+    id = (id + ids[k]) & 65535; e += east[k]; n += north[k];
+    where[id * 2] = e; where[id * 2 + 1] = n; tilts[id * 2] = lx[k] / 100; tilts[id * 2 + 1] = ly[k] / 100;
+    const base = v; let x = 0, y = 0, z = 0, newest = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, top = 0;
+    for (let q = 0; q < vn[k]; q++, v++) { x += dx[v]; y += dy[v]; z += dz[v]; vertices[v * 4] = x; vertices[v * 4 + 1] = y; vertices[v * 4 + 2] = z; vertices[v * 4 + 3] = id; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); top = Math.max(top, z); }
+    heads[id * 3] = e + (x0 + x1) / 20; heads[id * 3 + 1] = n + (y0 + y1) / 20; heads[id * 3 + 2] = Math.max(0.1, top / 10);
+    for (let q = 0; q < tn[k]; q++, t++) {
+      for (let a = 0; a < 3; a++) { const d = back[t * 3 + a]; tris[t * 3 + a] = base + newest - d; if (!d) newest++; }
+      for (let a = 0; a < 3; a++) if (marks[t] >> a & 1) { side[m++] = tris[t * 3 + a]; side[m++] = tris[t * 3 + (a + 1) % 3]; }
+    }
+  }
+  const held = buffer(vertices);
+  c.count = tris.length; c.edges = side.length; c.type = Index === Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+  c.solid = vao(held, tris); c.edge = vao(held, side); c.got = true;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, whereAt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RG, gl.FLOAT, where);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tiltsAt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RG, gl.FLOAT, tilts);
+}
+const away = (c, x, y) => c.box ? Math.hypot(Math.max(c.box[0] - x, 0, x - c.box[2]), Math.max(c.box[1] - y, 0, y - c.box[3])) : 0;
+function inView(c, M) {                                  // false where all of its box lies beyond one side of the view
+  if (!c.box) return true;
+  const [x0, y0, x1, y1, z] = c.box, lift = 1 - ease(), out = [0, 0, 0, 0, 0];
+  for (let k = 0; k < 8; k++) {
+    const x = (k & 1 ? x1 + 0.62 * z : x0) - cam.x, y = (k & 2 ? y1 + 0.38 * z : y0) - cam.y, h = k & 4 ? z * lift : 0;          // its shadow with it
+    const cx = M[0] * x + M[4] * y + M[8] * h + M[12], cy = M[1] * x + M[5] * y + M[9] * h + M[13], cw = M[3] * x + M[7] * y + M[11] * h + M[15];
+    if (cx > cw) out[0]++; if (cx < -cw) out[1]++; if (cy > cw) out[2]++; if (cy < -cw) out[3]++; if (cw < 0) out[4]++;
+  }
+  return !out.includes(8);
+}
+const inSight = () => { const M = matrix(); return cells.filter((c) => c.got && inView(c, M)).sort((a, b) => away(a, cam.x, cam.y) - away(b, cam.x, cam.y)); };
+// first the neighbourhoods of the opening view and the figures, then all the others, the nearest to where one looks first
+let needed = [], asked = 0;
+const complete = () => D !== null && needed.every((c) => c.got);
+function feed() {
+  const first = !complete();
+  while (asked < (first ? 6 : 2)) {
+    let best = null, least = Infinity; const M = matrix();
+    for (const c of first ? needed : cells) { if (c.got || c.asked) continue; const k = away(c, cam.x, cam.y) + (inView(c, M) ? 0 : 1e7); if (k < least) { least = k; best = c; } }
+    if (!best) return;
+    const c = best, counts = needed.includes(c); c.asked = true; asked++;
+    take(c.url, counts, { priority: first ? "auto" : "low" }).then((bytes) => { asked--; unpack(c, bytes); wake(); feed(); }).catch((e) => {
+      console.warn(e); asked--;
+      if (++c.tries < 3) setTimeout(() => { c.asked = false; feed(); }, 4000 * c.tries); else if (counts) broke(e);
+      feed();
+    });
+  }
+}
+const broke = (e) => { console.error(e); fail("The map could not be loaded. Reload the page to try again."); };
+
 // close up, the photo at full sharpness: the publisher's tiles about the middle of the view, 4 x 4 to a sheet, loaded once the view rests; without a connection the carried photo stays
-const Q = X && X.live, SHEETS = 24, SIDE = 4; let level = null, sheet = [], shelf = null, rest = 0, seen = "";
+const Q = X && X.live && !X.base, SHEETS = 24, SIDE = 4; let level = null, sheet = [], shelf = null, rest = 0, seen = "";
 gl.uniform1i(U.sharp, 6); gl.uniform1i(U.shelf, 7);
 function unfold() {                                     // the sheets, and a first empty shelf: both units need a texture of their kind
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
@@ -289,7 +628,7 @@ function unfold() {                                     // the sheets, and a fir
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array(1));
 }
-const shelve = () => { gl.activeTexture(gl.TEXTURE7); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, level.w, level.h, 0, gl.RED, gl.FLOAT, shelf); dirty = true; };
+const shelve = () => { gl.activeTexture(gl.TEXTURE7); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, level.w, level.h, 0, gl.RED, gl.FLOAT, shelf); wake(); };
 function open(l) {                                      // the grid of sheets of one level over the photo's own grid
   const side = l.m * Q.px * SIDE, k = Q.tile_m / side, x = (Q.at[0] * Q.tile_m - Q.origin[0]) / side, y = (Q.origin[1] - Q.at[1] * Q.tile_m) / side, x0 = Math.floor(x), y0 = Math.floor(y - X.size[1] * k);
   level = { z: l.z, x0, y0, w: Math.ceil(X.size[0] * k) + 2, h: Math.ceil(X.size[1] * k) + 2, k, dx: x - x0, dy: y - y0 }; sheet = Array(SHEETS).fill(null); shelf = new Float32Array(level.w * level.h);
@@ -320,8 +659,11 @@ function sharpen() {
 unfold();
 
 // the camera looks at a point of the ground: how far away, how steeply (0 straight down), from which side
-const START = { x: D.focus[0], y: D.focus[1], far: X ? D.focus[2] || 320 : 900, tilt: 0.98, turn: -0.35 };
-let cam = { ...START }, flat = 0, goal = 0, rise = 0, chosen = -1, dirty = true;           // flat: 1 is the 2D map
+const focus = CELLS ? CELLS.focus : D.focus;
+const first = CELLS && CELLS.first;                                                 // a place and a heading chosen by eye for a town
+const START = first ? { x: first[0], y: first[1], far: first[2], tilt: 0.9, turn: first[3] } : { x: focus[0], y: focus[1], far: X ? focus[2] || 320 : 900, tilt: 0.98, turn: -0.35 };
+if (narrow.matches) START.far = Math.min(START.far, 420);                          // a phone holds less: it opens closer
+let cam = { ...START }, flat = 0, goal = 0, rise = 0, chosen = -1, hover = -1;                         // flat: 1 is the 2D map
 const mul = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
 const FOV = 0.6;
 const ease = () => { const t = flat; return t * t * (3 - 2 * t); };
@@ -340,7 +682,7 @@ function setup() {
   gl.uniformMatrix4fv(U.view, false, matrix());
   gl.uniform2f(U.focus, cam.x, cam.y);
   gl.uniform1f(U.lift, 1 - ease());
-  gl.uniform1i(U.chosen, chosen); gl.uniform1f(U.skin, skin); gl.uniform1f(U.reach, 9000);
+  gl.uniform1i(U.chosen, chosen); gl.uniform1i(U.hover, hover); gl.uniform1f(U.skin, skin); gl.uniform1f(U.reach, 9000);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
 }
 function draw() {
@@ -348,36 +690,174 @@ function draw() {
   gl.clearColor(251 / 255, 250 / 255, 246 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   setup();
   gl.disable(gl.BLEND);
-  if (skin) { pass(3, 0); gl.bindVertexArray(ground); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.clear(gl.DEPTH_BUFFER_BIT); }
-  else if (flat < 0.98) { pass(0, 1); gl.bindVertexArray(solid); gl.drawArrays(gl.TRIANGLES, 0, D.count[0]); gl.clear(gl.DEPTH_BUFFER_BIT); }
-  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2);
-  pass(0, 0); gl.bindVertexArray(solid); gl.drawArrays(gl.TRIANGLES, 0, D.count[0]);
-  gl.disable(gl.POLYGON_OFFSET_FILL);
-  if (cam.far < 2600 || chosen >= 0) {
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    if (edge) { pass(2, 0); gl.bindVertexArray(edge); gl.drawArrays(gl.LINES, 0, D.count[1]); }
+  const sight = D ? inSight() : [];
+  gl.uniform1f(U.ghost, 0); gl.uniform1f(U.crisp, cam.far < 400 ? 0.5 : 0); gl.uniform2f(U.nudge, 0, 0);
+  const faint = !skin && ready && levels.length > 0;
+  if (faint) { gl.uniform1f(U.ghost, 0.4); pass(3, 0); gl.bindVertexArray(ground); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(U.ghost, 0); }
+  if (skin) {
+    pass(3, 0); gl.bindVertexArray(ground); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (flat < 0.98 && cam.far < 1500) {                  // a soft shade beside the buildings, each place of the ground darkened once
+      gl.clear(gl.STENCIL_BUFFER_BIT); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); pass(0, 1); solids(sight.filter((c) => away(c, cam.x, cam.y) < cam.far * 1.5 + 100));
+      gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
+    }
   }
+  else if (flat < 0.98 && !faint) { pass(0, 1); solids(sight); gl.clear(gl.DEPTH_BUFFER_BIT); }
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2);
+  pass(0, 0); solids(sight);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  if (skin && D) drawWalls();
+  const lines_ = (c) => { gl.bindVertexArray(c.edge); if (c.type) gl.drawElements(gl.LINES, c.edges, c.type, 0); else gl.drawArrays(gl.LINES, 0, c.edges); };
+  const step = (dx, dy) => gl.uniform2f(U.nudge, 2 * dx / canvas.width, 2 * dy / canvas.height);
+  if (cam.far < 2600) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    pass(2, 0);
+    for (const c of sight) {
+      if (away(c, cam.x, cam.y) > Math.max(2000, cam.far * 4)) continue;          // a line a pixel wide that far off adds nothing
+      step(0, 0); lines_(c);
+      if (skin && cam.far < 1400) { step(1, 0); lines_(c); step(0, 1); lines_(c); }          // two pixels wide: the roof's colour is read from above
+    }
+  }
+  if (chosen >= 0) {                                    // the chosen building: a dark line with a light casing, seen through whatever stands before it
+    const x = where[chosen * 2], y = where[chosen * 2 + 1], its = cells.filter((c) => c.got && (!c.box || (x >= c.box[0] - 2 && x <= c.box[2] + 2 && y >= c.box[1] - 2 && y <= c.box[3] + 2))), k = canvas.width / canvas.clientWidth;
+    gl.disable(gl.DEPTH_TEST); pass(4, 0);
+    for (const [wide, ink, ways] of [[3.2, [0.984, 0.98, 0.965, 1], 12], [1.4, [0.059, 0.059, 0.078, 1], 8]]) {
+      gl.uniform4fv(U.ink, ink);
+      for (let a = 0; a < ways; a++) { step(wide * k * Math.cos(a * 2 * Math.PI / ways), wide * k * Math.sin(a * 2 * Math.PI / ways)); for (const c of its) lines_(c); }
+    }
+    gl.enable(gl.DEPTH_TEST);
+  }
+  step(0, 0);
+}
+// the pin over the chosen building follows the view
+function pinned() {
+  const el = $("pin"), i = chosen;
+  if (i < 0 || !heads[i * 3 + 2]) { el.setAttribute("hidden", ""); return; }
+  const M = matrix(), x = heads[i * 3] - cam.x, y = heads[i * 3 + 1] - cam.y, h = heads[i * 3 + 2] * (1 - ease());
+  const w = M[3] * x + M[7] * y + M[11] * h + M[15];
+  el.removeAttribute("hidden");
+  el.style.transform = `translate(${((M[0] * x + M[4] * y + M[8] * h + M[12]) / w + 1) / 2 * canvas.clientWidth}px, ${(1 - (M[1] * x + M[5] * y + M[9] * h + M[13]) / w) / 2 * canvas.clientHeight - 4}px)`;
+}
+// Street photos on walls (walls.py): pages of pictures, each of walls near one another, fetched for those near the camera, into a fixed number of places.
+const WALLS_ROOM = phone ? 8 : 24, WALLS_FAR = 900;
+let walls = null, asking = 0;
+const wallProgram = gl.createProgram();
+for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es
+precision highp float; precision highp int;
+layout(location=0) in vec3 p; layout(location=1) in vec2 t; layout(location=2) in vec2 tall; layout(location=3) in float who;
+uniform sampler2D paint; uniform mat4 view; uniform vec2 focus; uniform float lift; uniform int chosen, hover;
+out vec2 uv; out vec3 at; out float h; flat out vec2 size_; flat out vec3 tone; flat out int picked;
+void main() {
+  int id = int(who + .5);
+  tone = texelFetch(paint, ivec2(id % ${W}, id / ${W}), 0).rgb; picked = id == chosen ? 1 : chosen >= 0 ? 3 : id == hover ? 2 : 0;
+  uv = t; h = p.z; size_ = tall; at = vec3(p.xy - focus, p.z * lift);
+  gl_Position = view * vec4(at, 1.);
+}`], [gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float;
+in vec2 uv; in vec3 at; in float h; flat in vec2 size_; flat in vec3 tone; flat in int picked;
+uniform highp sampler2D photo; uniform float away, dot_; out vec4 o;
+void main() {
+  vec4 g = texture(photo, uv); if (g.a < .5) discard;                  // not seen: the class colour of the wall behind shows
+  float high = size_.x, perMetre = size_.y;                            // of the wall, in metres; of the picture's height, in its own units
+  float band = min(max(1.2, 6. * dot_), .25 * high), foot = min(max(.45, 3. * dot_), .12 * high);
+  float above = textureLod(photo, uv - vec2(0., band * perMetre), 0.).a;          // the band follows the outline of what was seen, eave or gable
+  float shade = .9 + .1 * smoothstep(0., 3., h);
+  vec3 c = g.rgb / g.a * shade;
+  if (above < .5 || h > high - band || h < foot) c = tone * .94;
+  c = mix(c, tone * .88 * shade, smoothstep(600., ${WALLS_FAR}., away + .5 * length(at.xy)));        // far off the town reads as a map of classes
+  if (picked == 3) c = mix(c, vec3(.3, .3, .32), .3);
+  o = vec4(picked == 2 ? mix(c, vec3(1.), .12) : c, 1.);
+}`]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(wallProgram, s); }
+gl.linkProgram(wallProgram);
+const UW = Object.fromEntries(["paint", "photo", "view", "focus", "lift", "chosen", "hover", "away", "dot_"].map((k) => [k, gl.getUniformLocation(wallProgram, k)]));
+function wallQuads(page, side) {                        // two triangles a wall, anticlockwise as seen from outside
+  const v = new Float32Array(page.q.length * 6 * 8); let o = 0;
+  for (const [id, ax, ay, bx, by, z0, z1, u0, v0, u1, v1] of page.q) {
+    const high = z1, per = (v1 - v0) / side / (z1 - z0);
+    const A = [ax, ay, z0, u0 / side, v1 / side], Bq = [bx, by, z0, u1 / side, v1 / side], C = [bx, by, z1, u1 / side, v0 / side], Dq = [ax, ay, z1, u0 / side, v0 / side];
+    for (const c of [A, Bq, C, A, C, Dq]) { v.set([...c, high, per, id], o); o += 8; }
+  }
+  const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+  [[3, 0], [2, 12], [2, 20], [1, 28]].forEach(([n, at], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, at); });
+  return a;
+}
+function wantWalls() {
+  if (!walls || !skin || flat > 0.98 || cam.far >= WALLS_FAR || asking >= 2 || !complete()) return;
+  const M = matrix(), near = walls.pages.filter((p) => inView(p, M) && away(p, cam.x, cam.y) < cam.far * 1.8 + 100).sort((a, b) => away(a, cam.x, cam.y) - away(b, cam.x, cam.y)).slice(0, WALLS_ROOM);
+  const now = performance.now(); near.forEach((p) => { p.used = now; });
+  for (const p of near) {
+    if (asking >= 2) return;
+    if (p.tex || p.asked) continue;
+    p.asked = true; asking++;
+    fetch(p.u, { priority: "low" }).then((r) => { if (!r.ok) throw new Error(`${p.u}: ${r.status}`); return r.blob(); }).then((b) => createImageBitmap(b, { premultiplyAlpha: "premultiply" })).then((image) => {
+      const held = walls.pages.filter((q) => q.tex);
+      if (held.length >= WALLS_ROOM) { const old = held.sort((a, b) => a.used - b.used)[0]; gl.deleteTexture(old.tex); old.tex = null; old.asked = false; }
+      texture(9, gl.TEXTURE_2D, [gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR]); p.tex = gl.getParameter(gl.TEXTURE_BINDING_2D);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D); image.close();
+      p.vao ||= wallQuads(p, walls.side); asking--; wake(); wantWalls();
+    }).catch((e) => { console.warn(e); asking--; setTimeout(() => { p.asked = false; }, 8000); });
+  }
+}
+function drawWalls() {
+  if (!walls || flat > 0.98 || cam.far >= WALLS_FAR) return;
+  const M = matrix();
+  gl.useProgram(wallProgram); gl.uniform1i(UW.paint, 1); gl.uniform1i(UW.photo, 9);
+  gl.uniformMatrix4fv(UW.view, false, M); gl.uniform2f(UW.focus, cam.x, cam.y); gl.uniform1f(UW.lift, 1 - ease()); gl.uniform1i(UW.chosen, chosen); gl.uniform1i(UW.hover, hover);
+  gl.uniform1f(UW.away, cam.far); gl.uniform1f(UW.dot_, cam.far * FOV / canvas.height);
+  gl.enable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE9);
+  for (const p of walls.pages) { if (!p.tex || !inView(p, M)) continue; gl.bindTexture(gl.TEXTURE_2D, p.tex); gl.bindVertexArray(p.vao); gl.drawArrays(gl.TRIANGLES, 0, p.q.length * 6); }
+  gl.disable(gl.CULL_FACE); gl.useProgram(program);
+}
+function solids(sight) {
+  for (const c of sight) { gl.bindVertexArray(c.solid); if (c.type) gl.drawElements(gl.TRIANGLES, c.count, c.type, 0); else gl.drawArrays(gl.TRIANGLES, 0, c.count); }
 }
 function pick(x, y) {
   const r = canvas.getBoundingClientRect(), k = canvas.width / r.width, px = Math.round((x - r.left) * k), py = canvas.height - Math.round((y - r.top) * k) - 1;
   gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.scissor(px, py, 1, 1);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  setup(); pass(1, 0); gl.bindVertexArray(solid); gl.drawArrays(gl.TRIANGLES, 0, D.count[0]);
+  setup(); pass(1, 0); if (D) solids(inSight());
   const p = new Uint8Array(4); gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p);
-  gl.disable(gl.SCISSOR_TEST); dirty = true;
+  gl.disable(gl.SCISSOR_TEST); wake();
   return p[2] === 1 ? p[0] + 256 * p[1] : -1;
 }
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function frame() {
-  if (flat !== goal) { flat = still ? goal : Math.max(0, Math.min(1, flat + Math.sign(goal - flat) * 0.035)); if (Math.abs(flat - goal) < 0.02) flat = goal; dirty = true; }
-  if (rise) { cam.far = still ? rise : cam.far + (rise - cam.far) * 0.12; if (rise - cam.far < 4) { cam.far = rise; rise = 0; } dirty = true; }
-  if (dirty) { dirty = false; draw(); $("wait")?.remove(); }
-  const now = [cam.x, cam.y, cam.far, skin, ready].join(); if (now !== seen) { seen = now; rest = 0; } else if (++rest === 12) sharpen();
-  requestAnimationFrame(frame);
+let moved = 0, then = 0;
+function unveil() {                                      // the city's still picture gives way to the map
+  const el = $("still"); if (!el || el.classList.contains("gone")) return;
+  el.classList.add("gone"); setTimeout(() => el.remove(), still ? 0 : 320);
 }
-function size() { const k = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(innerWidth * k); canvas.height = Math.round(innerHeight * k); dirty = true; }
+function hint() {                                         // said once: how to read a building
+  try { if (localStorage.getItem("okraHint")) return; localStorage.setItem("okraHint", "1"); } catch { /* kept for this visit only */ }
+  const el = $("hint"), go = () => { el.classList.add("gone"); setTimeout(() => el.remove(), 500); };
+  el.textContent = matchMedia("(pointer: coarse)").matches ? "Tap a building. Two fingers turn and tilt." : "Click a building. Drag to move, scroll to zoom, right-drag to turn.";
+  el.hidden = false; setTimeout(go, 6000); canvas.addEventListener("pointerdown", go, { once: true });
+}
+function frame(at) {
+  if (at === undefined && running) return;                 // already asked for
+  running = false;
+  const dt = Math.min(50, then ? at - then : 16); then = at;
+  if (flat !== goal) { flat = still ? goal : Math.max(0, Math.min(1, flat + Math.sign(goal - flat) * 0.035)); if (Math.abs(flat - goal) < 0.02) flat = goal; wake(); }
+  if (rise) { cam.far = still ? rise : cam.far + (rise - cam.far) * 0.12; if (rise - cam.far < 4) { cam.far = rise; rise = 0; } wake(); }
+  if (glide) { const k = Math.exp(-dt / 130); pan(glide[0] * dt, glide[1] * dt); glide = Math.hypot(...glide) * k < 0.02 ? null : [glide[0] * k, glide[1] * k]; }
+  if (dirty) { dirty = false; draw(); pinned(); if (skin && levels.length || complete()) unveil(); if ($("wait") && complete()) { $("wait").remove(); feed(); wish(); wantWalls(); hint(); } }
+  if (!narrow.matches) $("north").firstChild.style.transform = `rotate(${cam.turn * (1 - ease())}rad)`;
+  if (fading) fade();
+  const now = [cam.x, cam.y, cam.far, cam.tilt, cam.turn, flat, skin, ready, canvas.width, canvas.height].join(); if (now !== seen) { seen = now; rest = 0; if (++moved % 10 === 0) wish(); } else if (++rest === 6) { wantWalls(); wish(); sharpen(); feed(); }
+  if (dirty || rest < 6 || flat !== goal || rise || glide || fading) { if (!running) { running = true; requestAnimationFrame(frame); } } else then = 0;
+}
+function size() { const k = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(innerWidth * k); canvas.height = Math.round(innerHeight * k); wake(); }          // `size(); frame();` is the last line: scripts/dev/roof_views.py puts its own code there
 addEventListener("resize", size);
 
+// a card: the class as a tile, the range that holds 8 in 10 of its chances, the chances as seven bars
+const inkOn = (i) => i === 0 || i === L.length - 1 ? "#fff" : "#0f0f14";
+const tile = (fill, i, dashed) => `<span class="tile${dashed ? " dashed" : ""}${i >= 0 && L[i].length > 2 ? " long" : ""}" style="background:${fill};color:${i >= 0 ? inkOn(i) : "#0f0f14"}">${i >= 0 ? L[i] : ""}</span>`;
+function within(p) {
+  let sum = 0, low = -1, high = 0; p.forEach((v, i) => { sum += v; if (low < 0 && sum >= 10) low = i; if (sum < 90) high = i + 1; });
+  low = Math.max(0, low); high = Math.min(p.length - 1, Math.max(low, high));
+  return low === high ? `Likely ${L[low]}` : `Likely between ${L[low]} and ${L[high]}`;
+}
+const klass = (i, p) => `<div class="klass">${tile(EPC[i], i)}<div><b>Class ${L[i]}</b><br>${within(p)}</div></div>${bars(p)}`;
+const bars = (p) => `<div class="nums">${p.map((v, i) => `<div><span class="col"><i style="height:${Math.max(2, 100 * v / Math.max(...p))}%;background:${EPC[i]}"></i></span><b>${L[i]}</b><br>${v}%</div>`).join("")}</div>`;
+const more = (html) => `<div class="more">${html}</div>`;
 const likeliest = (b) => b.c === b.mid ? `It is also the likeliest single class (${b.p[b.c]} %).` : `At least half of its chances lie in ${L[b.mid]} or better. The likeliest single class is ${L[b.c]} (${b.p[b.c]} %).`;
 const FORMS = { flat: "flat roof", monopitch: "single-slope roof", gable: "gable roof", hip: "hip roof", parts: "roof in several parts" };
 function words(b) {
@@ -385,20 +865,30 @@ function words(b) {
   const made = !h ? "" : `<p class="soft">Shape: ${h[0] === "fitted" ? `${FORMS[h[1]] || h[1]}, walls to ${h[2]} m, top at ${h[3]} m, a model fitted to the surface survey` : h[0] === "official" ? `published 3D model, top at ${h[3]} m` : h[0] === "outline" ? "no 3D shape yet, the outline only" : `a plain box ${h[3]} m high, ${h[0] === "box_storeys" ? "counted from the storeys" : "from the height in the building data"}${h[3] < 1 ? ", drawn 1 m high" : ""}, no roof seen`}.</p>`;
   const end = (x.est ? `<p class="soft">${x.est}</p>` : "") + made;
   const range = (v) => v ? `<b>${v[1]}</b> (${v[0]} to ${v[2]})` : "no figure";
-  const head = `<h2>${b.use}</h2>`;
-  if (x.k === "cold") return head + `<p class="big">Unheated</p><p>A building of this use is taken as not heated. It has no energy figure and no class.</p>` + end;
-  if (x.k === "hall") return head + `<p>Not a home, so it has no home ${L.length ? "class" : "estimate"}.</p>` + (b.v ? `<p class="big">${b.v[1]} <span style="font-size:13px;font-weight:400">kWh/m² a year delivered</span></p><p>Rough range ${b.v[0]} to ${b.v[2]}, partly assumed.</p>` : "") + `<p class="soft">${b.why}</p>` + end;
-  if (x.k === "wide") return head + `<p><b>Wide answer.</b> ${b.why}</p>` + (b.v ? `<p class="big">${b.v[0]} to ${b.v[2]} <span style="font-size:13px;font-weight:400">kWh/m² a year delivered, if heated</span></p><p>Middle ${b.v[1]}. By this estimate 8 in 10 such buildings lie between the two figures above.${x.guess === "home" ? "" : " No class."}</p>` : "<p>No energy figure is held for these uses.</p>") +
-    (x.mix.length ? `<table class="three">${x.mix.map((m) => `<tr><td>${m[0]}</td><td>${m[1]} %</td></tr>`).join("")}</table>` : "") + (x.cold ? `<p class="soft">Chance that it is unheated: ${x.cold} %.</p>` : "") + (x.nofig ? `<p class="soft">${x.nofig} % of the heated uses have no figure and are not in the range.</p>` : "") + end;
-  return head + (x.as ? `<p class="soft">${x.as}</p>` : "") + (b.year ? `<p class="soft">${b.year}</p>` : "") + (b.p ? `<p class="soft">Middle estimate</p><p class="big">Class ${L[b.mid]}</p><p class="soft">${likeliest(b)}${CLASSNOTE}</p>` : `<p class="soft">${NOCLASS}</p>`) +
-    `<p class="soft">kWh/m² a year: middle (8 in 10 between)</p><table class="three"><tr><td>Heating need</td><td>${range(x.need)}</td></tr><tr><td>Delivered energy</td><td>${range(b.v)}</td></tr><tr><td>Primary energy</td><td>${range(x.primary)}</td></tr></table>` +
-    (b.p ? `<div class="stack">${b.p.map((p, i) => `<div style="width:${p}%;background:${EPC[i]}"></div>`).join("")}</div><div class="nums">${b.p.map((p, i) => `<div><b>${L[i]}</b><br>${p}%</div>`).join("")}</div>` : "") +
-    (b.note ? `<p class="soft">${b.note}</p>` : "") + `<p class="soft">${b.line}</p>` + end;
+  const head = `<h2>${b.use}</h2>`, lead = (t) => `<p class="lead">${t}</p>`;
+  const guess = (i) => `<div class="klass">${tile(`rgb(${colour(b)})`, L.length ? i : -1, true)}<div>Only the likeliest answer</div></div>`;
+  if (x.k === "cold") return head + `<p class="big">Unheated</p>` + lead("A building of this use is taken as not heated. It has no energy figure and no class.") + more(end);
+  if (x.k === "hall") return head + lead(`Not a home, so it has no home ${L.length ? "class" : "estimate"}.`) + more((b.v ? `<p class="big">${b.v[1]} <span style="font-size:13px;font-weight:400">kWh/m² a year delivered</span></p><p>Rough range ${b.v[0]} to ${b.v[2]}, partly assumed.</p>` : "") + `<p class="soft">${b.why}</p>` + end);
+  if (x.k === "wide") return head + guess(b.c >= 0 ? b.c : -1) + more(`<p><b>Wide answer.</b> ${b.why}</p>` + (b.v ? `<p class="big">${b.v[0]} to ${b.v[2]} <span style="font-size:13px;font-weight:400">kWh/m² a year delivered, if heated</span></p><p>Middle ${b.v[1]}. By this estimate 8 in 10 such buildings lie between the two figures above.${x.guess === "home" ? "" : " No class."}</p>` : "<p>No energy figure is held for these uses.</p>") +
+    (x.mix.length ? `<table class="three">${x.mix.map((m) => `<tr><td>${m[0]}</td><td>${m[1]} %</td></tr>`).join("")}</table>` : "") + (x.cold ? `<p class="soft">Chance that it is unheated: ${x.cold} %.</p>` : "") + (x.nofig ? `<p class="soft">${x.nofig} % of the heated uses have no figure and are not in the range.</p>` : "") + end);
+  const main = b.p ? klass(b.mid, b.p) : (x.primary ? `<div class="klass"><span class="tile long" style="background:rgb(${colour(b)})">${x.primary[1]}</span><div><b>About ${x.primary[1]} kWh/m² a year</b><br>primary energy, likely ${x.primary[0]} to ${x.primary[2]}</div></div>` : "") + lead(NOCLASS);
+  return head + (x.as ? `<p class="soft">${x.as}</p>` : "") + main + more((b.year ? `<p class="soft">${b.year}</p>` : "") + (b.p ? `<p class="soft">${likeliest(b)}${CLASSNOTE}</p>` : "") +
+    `<h3>Energy, kWh per m² of floor a year</h3><p class="soft">middle (8 in 10 between)</p><table class="three"><tr><td>Heating need</td><td>${range(x.need)}</td></tr><tr><td>Delivered energy</td><td>${range(b.v)}</td></tr><tr><td>Primary energy</td><td>${range(x.primary)}</td></tr></table>` +
+    (b.note ? `<p class="soft">${b.note}</p>` : "") + `<p class="soft">${b.line}</p>` + end);
 }
-function choose(i) { chosen = i; $("tip").hidden = i < 0; if (i >= 0) $("say").innerHTML = `<p class="soft sure">Modelled estimate, not a certificate</p>` + words(B[i]) + (back ? `<p class="soft"><a href="/#contact">Something wrong about this building? Write to us</a></p>` : ""); dirty = true; }
-$("close").onclick = () => choose(-1);
-addEventListener("keydown", (e) => { if (e.key === "Escape") choose(-1); });
-addEventListener("pageshow", () => { const s = document.querySelector(".tools select"); if (s) for (const o of s.options) o.selected = o.defaultSelected; });      // "Back" brings the page with the town chosen last still in the box
+shutCard = () => { chosen = -1; wake(); };
+function choose(i) {
+  if (i >= 0 && !D) return;
+  if (i < 0) { if (shown === $("tip")) shut(); return; }
+  chosen = i; $("say").innerHTML = `<p class="soft sure">Modelled estimate, not a certificate</p>` + words(B[i]) + (back ? `<p class="soft more"><a href="/#contact">Something wrong about this building? Write to us</a></p>` : "");
+  show($("tip")); $("more").textContent = "More"; $("more").setAttribute("aria-expanded", "false"); $("more").hidden = !$("say").querySelector(".more"); wake();
+}
+// the chosen building is brought into the middle of what the card leaves free
+function bring(y) {
+  const t = $("tip").getBoundingClientRect(); if (t.width < innerWidth - 2) return;          // a card at the side covers no middle
+  const free = innerHeight - $("tip").offsetHeight; if (y < free - 40 && y > 80) return;
+  const d = (free + 64) / 2 - y; if (still) pan(0, d); else { glide = [0, d / 130]; wake(); }
+}
 canvas.addEventListener("keydown", (e) => {
   const step = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] }[e.key];
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -411,44 +901,97 @@ canvas.addEventListener("keydown", (e) => {
 });
 canvas.addEventListener("pointerdown", () => { $("cross").hidden = true; });
 
-const hands = new Map(); let gone = 0, apart = 0, angle = 0;
+const hands = new Map(); let gone = 0, apart = 0, angle = 0, glide = null, speed = [0, 0], last = 0;
 const metres = () => 2 * cam.far * Math.tan(FOV / 2) / canvas.clientHeight;
-function pan(dx, dy) { const e = 1 - ease(), t = cam.turn * e, k = metres(), a = -dx * k, b = dy * k / Math.max(0.35, Math.cos(cam.tilt * e)); cam.x += a * Math.cos(t) + b * Math.sin(t); cam.y += -a * Math.sin(t) + b * Math.cos(t); dirty = true; }
-const zoom = (k) => { rise = 0; cam.far = Math.max(90, Math.min(16000, cam.far * k)); dirty = true; };
-const swing = (dx, dy) => { if (goal) return; cam.turn += dx * 0.005; cam.tilt = Math.max(0.05, Math.min(1.32, cam.tilt - dy * 0.004)); dirty = true; };
+// no closer than the photos hold, no farther than the town is wide, and never off its edge
+const BOX = CELLS ? CELLS.cells.reduce((b, c) => [Math.min(b[0], c[3]), Math.min(b[1], c[4]), Math.max(b[2], c[5]), Math.max(b[3], c[6])], [1e9, 1e9, -1e9, -1e9]) : [-1e9, -1e9, 1e9, 1e9];
+const NEAR = 120, FARTHEST = CELLS ? Math.max(2000, Math.min(16000, 1.1 * Math.max(BOX[2] - BOX[0], BOX[3] - BOX[1]))) : 16000;
+const hold = () => { cam.x = Math.max(BOX[0], Math.min(BOX[2], cam.x)); cam.y = Math.max(BOX[1], Math.min(BOX[3], cam.y)); };
+function pan(dx, dy) { const e = 1 - ease(), t = cam.turn * e, k = metres(), a = -dx * k, b = dy * k / Math.max(0.35, Math.cos(cam.tilt * e)); cam.x += a * Math.cos(t) + b * Math.sin(t); cam.y += -a * Math.sin(t) + b * Math.cos(t); hold(); wake(); }
+const zoom = (k, x, y) => {                             // about a place of the screen where one is given: it stays under the finger
+  rise = 0; const was = cam.far; cam.far = Math.max(NEAR, Math.min(FARTHEST, cam.far * k));
+  if (x !== undefined) { const r = canvas.getBoundingClientRect(), s = 1 - was / cam.far; pan((x - r.left - r.width / 2) * s, (y - r.top - r.height / 2) * s); }
+  wake();
+};
+const swing = (dx, dy) => { if (goal) return; cam.turn += dx * 0.005; cam.tilt = Math.max(0.05, Math.min(1.32, cam.tilt - dy * 0.004)); wake(); };
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); hands.set(e.pointerId, [e.clientX, e.clientY]); gone = 0; apart = 0; });
+canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); hands.set(e.pointerId, [e.clientX, e.clientY]); gone = glide ? 99 : 0; apart = 0; glide = null; speed = [0, 0]; last = e.timeStamp; });      // a touch that stops a gliding map chooses nothing
 canvas.addEventListener("pointermove", (e) => {
   const was = hands.get(e.pointerId); if (!was) return;
   const dx = e.clientX - was[0], dy = e.clientY - was[1]; hands.set(e.pointerId, [e.clientX, e.clientY]); gone += Math.abs(dx) + Math.abs(dy);
-  if (hands.size === 1) (e.buttons & 2 || e.ctrlKey || e.shiftKey ? swing : pan)(dx, dy);
-  else { const [a, b] = [...hands.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), w = Math.atan2(b[1] - a[1], b[0] - a[0]); if (apart) { zoom(apart / d); swing((w - angle) * 200, dy * 0.6); } apart = d; angle = w; }
+  if (hands.size === 1) {
+    if (e.buttons & 2 || e.ctrlKey || e.shiftKey) { swing(dx, dy); return; }
+    const t = Math.max(8, e.timeStamp - last); last = e.timeStamp; speed = [0.6 * dx / t + 0.4 * speed[0], 0.6 * dy / t + 0.4 * speed[1]]; pan(dx, dy);
+  } else {
+    speed = [0, 0];
+    const [a, b] = [...hands.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), w = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    if (apart) { zoom(apart / d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); swing(Math.atan2(Math.sin(w - angle), Math.cos(w - angle)) * 200, dy * 0.6); }
+    apart = d; angle = w;
+  }
 });
-const up = (e) => { if (e.type === "pointerup" && hands.size === 1 && gone < 6 && e.button === 0) choose(pick(e.clientX, e.clientY)); hands.delete(e.pointerId); apart = 0; };
+let tapped = [-1e9, 0, 0], hovered = 0;
+canvas.addEventListener("pointermove", (e) => {          // under a mouse the building lifts a little
+  if (e.pointerType !== "mouse" || hands.size || !D || e.timeStamp - hovered < 80) return;
+  hovered = e.timeStamp; const i = pick(e.clientX, e.clientY); canvas.style.cursor = i >= 0 ? "pointer" : ""; if (i !== hover) { hover = i; wake(); }
+});
+canvas.addEventListener("pointerleave", () => { if (hover >= 0) { hover = -1; wake(); } });
+$("closer").onclick = () => zoom(0.7); $("further").onclick = () => zoom(1.4); $("north").onclick = () => { cam.turn = 0; wake(); };
+const up = (e) => {
+  if (e.type === "pointerup" && hands.size === 1) {
+    if (gone < 10 && e.button === 0) {
+      const twice = e.timeStamp - tapped[0] < 320 && Math.hypot(e.clientX - tapped[1], e.clientY - tapped[2]) < 30; tapped = [twice ? -1e9 : e.timeStamp, e.clientX, e.clientY];
+      if (twice) zoom(0.5, e.clientX, e.clientY);
+      else if (shown && shown !== $("tip")) shut();
+      else { const i = pick(e.clientX, e.clientY); choose(i); if (i >= 0) bring(e.clientY); }
+    }
+    else if (!still && gone >= 10 && e.timeStamp - last < 60 && Math.hypot(...speed) > 0.25) { glide = speed; wake(); }          // a thrown map goes on a little
+  }
+  hands.delete(e.pointerId); apart = 0;
+};
 canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012), e.clientX, e.clientY); }, { passive: false });
 const press = (name, on) => document.querySelectorAll(`[data-${name}]`).forEach((x) => x.setAttribute("aria-pressed", x === on));
-let again = false;                                                                // from straight above only roofs are seen, and with the photo on they carry the photo: the map would lose its colours
-const wear = (k) => document.querySelector(`[data-skin="${k}"]`).click();
 document.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => {
-  goal = b.dataset.view === "0" ? 1 : 0; press("view", b);
-  if (goal && skin) { wear(0); again = true; } else if (!goal && again) { wear(1); }
+  goal = b.dataset.view === "0" ? 1 : 0; press("view", b); wake();
   if (goal && cam.far < 1100) rise = 1100;                                        // a map shows a part of the town, not five houses
 });
-document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { mode = +b.dataset.mode; press("mode", b); repaint(); dirty = true; });
 if (X) { $("skin").hidden = false; skin = 1; }
-document.querySelectorAll("[data-skin]").forEach((b) => b.onclick = () => { skin = +b.dataset.skin; again = false; press("skin", b); if (!skin) $("soon").hidden = true; if (skin && !ready) unpackPhoto().catch(noPhoto); dirty = true; });
+document.querySelectorAll("[data-skin]").forEach((b) => b.onclick = () => { skin = +b.dataset.skin; press("skin", b); if (!skin) $("soon").hidden = true; if (skin && !ready) unpackPhoto().catch(noPhoto); wake(); });
 const css = (c) => `rgb(${c})`;
-$("key").innerHTML = "<span><b>Middle estimate of primary energy<\/b><\/span><span class=\"ramp\">up to 199 <i style=\"background:#edddb5\"><\/i><i style=\"background:#d5be7b\"><\/i><i style=\"background:#b8a044\"><\/i><i style=\"background:#978522\"><\/i><i style=\"background:#756a16\"><\/i><i style=\"background:#555013\"><\/i><i style=\"background:#383713\"><\/i> over 242 kWh/m²<\/span><span><i style=\"background:#a18fc4\"><\/i>halls, churches and other buildings that are not calculated<\/span><span><i style=\"background:#bcd3e6\"><\/i>unheated<\/span><span>Use not recorded, or no estimate of its own: the colour is only the likeliest answer<\/span>";
-const kinds = D.how.reduce((n, h) => { if (h) n[h[0]] = (n[h[0]] || 0) + 1; return n; }, {}), boxes = (kinds.box_height || 0) + (kinds.box_storeys || 0), estimated = kinds.photo_height || 0;
-$("how").textContent = `${((kinds.fitted || 0) + (kinds.official || 0)).toLocaleString("en")} buildings have a roof, ${boxes.toLocaleString("en")} are boxes` + (estimated ? `, ${estimated.toLocaleString("en")} have estimated, not measured, heights` : "") + (D.undrawn ? `, ${D.undrawn.toLocaleString("en")} have no shape and are not drawn.` : ".");
-// a link to a place: #at=<metres east>,<metres north>,<how far away>[,photo]
-const link = /#at=(-?[\d.]+),(-?[\d.]+),([\d.]+)(,photo)?/.exec(location.hash);
-if (link) { cam.x = +link[1]; cam.y = +link[2]; cam.far = Math.max(90, +link[3]); if (link[4] && X) document.querySelector('[data-skin="1"]').click(); }
+$("keybtn").innerHTML = `<span class="mod">Modelled</span>` + (L.length ? "" : "<span>less</span>") + EPC.map((c, i) => `<i style="background:${c};color:${inkOn(i)}">${L[i] || ""}</i>`).join("") + (L.length ? "" : "<span>more</span>") +
+  `<i class="dot" style="background:${css(HALL)}"></i><span class="dots">halls</span><i class="dot" style="background:${css(COLD)}"></i><span class="dots">unheated</span><span class="kk">Key ▾</span>`;
+$("keybtn").classList.toggle("tight", !L.length || L.length > 7);
+$("keyintro").textContent = L.length ? `${L[0]} to ${L[L.length - 1]}: the class of the middle estimate. ${L[0]} uses least energy.` : "Darker means more primary energy than other homes in this town.";
+$("key").innerHTML = "<span><b>Middle estimate of primary energy<\/b><\/span><span class=\"ramp\">up to 199 <i style=\"background:#f6eed5\"><\/i><i style=\"background:#ecdfb0\"><\/i><i style=\"background:#e0ce8b\"><\/i><i style=\"background:#d2bb6a\"><\/i><i style=\"background:#c1a84f\"><\/i><i style=\"background:#ac943c\"><\/i><i style=\"background:#967f2e\"><\/i> over 242 kWh/m²<\/span><span><i style=\"background:#a18fc4\"><\/i>halls, churches and other non-homes<\/span><span><i style=\"background:#bcd3e6\"><\/i>unheated, such as a garage<\/span><span>Use not recorded, or no estimate of its own: the colour is only the likeliest answer<\/span>";
+if (L.length && String(colour).includes("mode")) {
+  const box = Object.assign(document.createElement("div"), { id: "modes" }); box.setAttribute("role", "group"); box.setAttribute("aria-label", "Colour by");
+  for (const [k, text] of [[1, "Middle estimate"], [0, "Likeliest class"]]) {
+    const b = Object.assign(document.createElement("button"), { textContent: text }); b.dataset.mode = k; b.setAttribute("aria-pressed", String(k === 1));
+    b.onclick = () => { mode = k; press("mode", b); repaint(); wake(); }; box.append(b);
+  }
+  $("key").before(box);
+}
+// a link to a place: #at=<metres east>,<metres north>,<how far away>[,<heading>,<tilt> in radians][,photo]
+const link = /#at=(-?[\d.]+),(-?[\d.]+),([\d.]+)(?:,(-?[\d.]+),([\d.]+))?(,photo)?/.exec(location.hash);
+if (link) { cam.x = +link[1]; cam.y = +link[2]; cam.far = Math.max(NEAR, +link[3]); if (link[4]) { cam.turn = +link[4]; cam.tilt = Math.min(1.32, +link[5]); } if (link[6] && X) document.querySelector('[data-skin="1"]').click(); }
 if (location.hash === "#2d") { document.querySelector('[data-view="0"]').click(); flat = 1; }
-load("d-lines").then((bytes) => { edge = shape(bytes); dirty = true; }).catch((e) => console.warn("the map stays without its outlines", e));      // a third of the bytes, and the map can be read before them
-quiet(false);
-if (skin) unpackPhoto().catch(noPhoto);
+const pictured = skin ? unpackPhoto().catch(noPhoto) : null;
+const fit = () => { const k = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(innerWidth * k); canvas.height = Math.round(innerHeight * k); };
+fit();                                                    // the view's shape, before choosing what lies in it
+function arrive(bytes) {                                // the figures: colours, cards and the buttons
+  if (bytes) D = read(bytes);
+  B = houses(); repaint();
+  const kinds = D.how.reduce((n, h) => { if (h) n[h[0]] = (n[h[0]] || 0) + 1; return n; }, {}), boxes = (kinds.box_height || 0) + (kinds.box_storeys || 0), estimated = kinds.photo_height || 0;
+  $("how").textContent = `${((kinds.fitted || 0) + (kinds.official || 0)).toLocaleString("en")} buildings have a roof, ${boxes.toLocaleString("en")} are boxes` + (estimated ? `, ${estimated.toLocaleString("en")} have estimated, not measured, heights` : "") + (D.undrawn ? `, ${D.undrawn.toLocaleString("en")} have no shape and are not drawn.` : ".");
+  quiet(false); wake();
+}
+if (CELLS) {
+  const M = matrix(); needed = cells.filter((c) => inView(c, M) && away(c, cam.x, cam.y) < cam.far * 1.6 + 100);          // the rest of the view fills in just after
+  whole = CELLS.size + needed.reduce((n, c) => n + c.bytes, 0);
+  if (CELLS.walls) fetch(CELLS.walls).then((r) => { if (!r.ok) throw new Error(`${CELLS.walls}: ${r.status}`); return r.json(); }).then((list) => { walls = list; wake(); wantWalls(); }).catch((e) => console.warn(e));
+  const fetchAll = () => { take(CELLS.data, true).then((bytes) => { arrive(bytes); feed(); }).catch(broke); feed(); };
+  Promise.race([pictured, new Promise((r) => setTimeout(r, 3000))]).then(fetchAll);      // the ground's picture first: it is small, and it is something to look at
+} else arrive();
 size(); frame();
 })().catch((e) => { console.error(e); document.getElementById("wait")?.remove(); const f = document.getElementById("fail"); f.hidden = false; f.textContent = "The map could not be loaded. Reload the page to try again."; document.body.classList.add("off"); });
 </script>

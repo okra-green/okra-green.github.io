@@ -1,15 +1,68 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A street in Maribor, rebuilt from photos | OKRA</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A street in Maribor, rebuilt from photos | OKRA</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#d9e2ea;font:14px/1.4 system-ui,sans-serif;color:#0f0f14}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:focus-visible{outline:3px solid #5d6433;outline-offset:-3px}
-.b{position:fixed;background:#fffffff0;border-radius:10px;padding:8px 13px}
-#t{left:12px;top:12px;max-width:min(400px,calc(100vw - 50px))}#t p{margin:2px 0 0;font-size:12.5px;color:#55555c}
-#k[hidden]{display:none}#k{left:12px;right:12px;bottom:12px;display:flex;gap:10px;align-items:center}#k input{flex:1;min-width:0}
-button{font:inherit;border:1px solid #c9c9cf;background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer}
+:root{--ink:#0f0f14;--paper:#fbfaf6;--olive:#5e6539;--deep:#474c2a;--ochre:#bf943a;--soft:#555b6b;--line:#d9d5cb;--panel:#fbfaf6f0;--g:8px}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);font:14px/1.45 system-ui,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;background:linear-gradient(#e9edef,var(--paper) 60%)}canvas:focus-visible{outline:3px solid var(--ochre);outline-offset:-3px}
+#still{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:var(--paper);pointer-events:none;transition:opacity .4s}#still.gone{opacity:0}
+:focus-visible{outline:2px solid var(--ochre);outline-offset:-2px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-width:44px;min-height:44px;padding:0 12px;touch-action:manipulation}
+#t{position:fixed;z-index:2;left:calc(var(--g) + env(safe-area-inset-left,0px));right:calc(var(--g) + env(safe-area-inset-right,0px));top:calc(var(--g) + env(safe-area-inset-top,0px));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;pointer-events:none}
+#t>*{pointer-events:auto}#t br{display:none}
+#t .home,#citybtn,#map3d,#t details,#k{background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 12px #0f0f141f}
+#t .home,#citybtn,#map3d{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:48px;border-radius:12px;font-weight:600;text-decoration:none;color:var(--deep);padding:0 14px;white-space:nowrap}
+#citybtn{grid-column:2;justify-self:start;min-width:120px;color:var(--ink)}#map3d{grid-column:3}
+#t>b,#say{grid-column:1/-1;justify-self:start;margin:0;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:13px}
+#say{font-weight:400;color:var(--soft);transition:opacity .4s}#say.gone{opacity:0;pointer-events:none}
+#t details{position:fixed;right:calc(var(--g) + env(safe-area-inset-right,0px));bottom:calc(var(--g) + env(safe-area-inset-bottom,0px));border-radius:99px;z-index:2}
+#t summary{display:flex;align-items:center;justify-content:center;width:46px;height:46px;cursor:pointer;list-style:none;font-size:0;border-radius:99px}
+#t summary::-webkit-details-marker{display:none}
+#t summary::before{content:"i";width:20px;height:20px;border:2px solid;border-radius:50%;text-align:center;font:700 12px/20px Georgia,serif}
+#t details[open]{left:calc(var(--g) + env(safe-area-inset-left,0px));max-width:440px;margin-left:auto;max-height:70vh;overflow:auto;border-radius:20px;padding:0 16px 8px;background:var(--paper)}
+#t details[open] summary{width:auto;justify-content:space-between;font-size:20px;font-weight:600;position:sticky;top:0;background:var(--paper);border-radius:0}
+#t details[open] summary::before{content:none}#t details[open] summary::after{content:"\00d7";font-size:24px;font-weight:400;margin-left:auto}
+#k{position:fixed;left:calc(var(--g) + env(safe-area-inset-left,0px));right:calc(var(--g) + 54px + env(safe-area-inset-right,0px));bottom:calc(var(--g) + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center;height:46px;padding:0 14px 0 2px;border-radius:12px;max-width:640px}
+#k input{flex:1;min-width:0;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:none;accent-color:var(--olive);cursor:pointer}
+#k input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+#k input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--olive);border:2px solid #fff;box-shadow:0 1px 4px #0006}
+#k input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}#k input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--olive);border:2px solid #fff}
+#go{font-weight:600;color:var(--deep);min-width:60px}
+dialog{box-sizing:border-box;width:360px;max-width:100%;max-height:80vh;margin:auto;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#0f0f1433}
+dialog h2{margin:0 48px 8px 0;font-size:20px}dialog .x{position:absolute;right:8px;top:8px;font-size:24px}
+dialog a{display:flex;align-items:center;gap:12px;min-height:64px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+dialog img{width:56px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}dialog b{display:block;font-size:16px}dialog small{display:block;font-size:12px;color:var(--soft);min-height:1em}dialog .on{margin-left:auto;color:var(--olive);font-size:20px}
+@media (max-width:760px){dialog{width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}#t .home{width:48px;padding:0;font-size:0!important}#t .home::before{content:"\2190";font-size:20px}}
+@media (prefers-reduced-motion:reduce){#still,#say{transition:none}}
 @font-face{font-family:IBM Plex Sans;font-weight:400;font-display:swap;src:url(/assets/fonts/plex-sans-400.woff2?v=24828974) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:IBM Plex Sans;font-weight:400;font-display:swap;src:url(/assets/fonts/plex-sans-400-ext.woff2?v=c23e9877) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:IBM Plex Sans;font-weight:600;font-display:swap;src:url(/assets/fonts/plex-sans-600.woff2?v=90d9c226) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:IBM Plex Sans;font-weight:600;font-display:swap;src:url(/assets/fonts/plex-sans-600-ext.woff2?v=2e84f56d) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}html body{font-family:"IBM Plex Sans",system-ui,sans-serif}button[aria-pressed="true"]{background:#5e6539;color:#fff}input[type=range]{accent-color:#5e6539}a{color:#474c2a}.home{display:inline-flex;align-items:center;min-height:32px;font-size:14px;font-weight:600;text-decoration:none;color:#474c2a;pointer-events:auto}.home:hover{text-decoration:underline}</style>
 <canvas id="c" tabindex="0" aria-label="Street in 3D. The arrow keys look round, W, A, S and D step.">The street in 3D</canvas>
+<img id="still" alt="">
 <div class="b" id="t"><a class="home" href="/">← OKRA</a><br><b>A street in Maribor, rebuilt from photos</b><p id="say">Loading</p><details><summary>Photos</summary><p>Street photos by <a href="https://www.mapillary.com/app/user/vladexa">vladexa</a> on Mapillary, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Street photos by Vladislav Grechannik on <a href="https://panoramax.fr/">Panoramax</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Seen from above: aerial photo and laser survey of GURS (Surveying and Mapping Authority of the Republic of Slovenia), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Made into this model by OKRA; the model is <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> too.</p><p><a href="/#contact">Something wrong, or do you object to a picture? Write to us</a> · <a href="/#privacy">Privacy</a></p></details></div>
 <div class="b" id="k"><button id="go">Walk</button><input id="s" type="range" min="0" max="1000" value="0" aria-label="Place along the street"></div>
+<script>
+// the pages' common bar: the city, its 3D map; a page of its own, not on the site, has neither
+(() => {
+  const ORDER = ["Olomouc", "Zgorzelec", "Calais", "Maribor"], home = document.querySelector("#t .home");
+  const here = /\/street\/([a-z]+)\//.exec(location.pathname)?.[1], name = ORDER.find((n) => n.toLowerCase() === here), still = document.getElementById("still"), t = document.getElementById("t");
+  t.querySelector("details summary").setAttribute("aria-label", "Photos and credits");
+  if (!home || !name) return still.remove();
+  home.setAttribute("aria-label", "OKRA home"); still.src = `/img/${here}-centre.svg`;
+  const button = Object.assign(document.createElement("button"), { id: "citybtn", textContent: `${name} ▾` }), map = Object.assign(document.createElement("a"), { id: "map3d", href: `/3d/${here}/`, textContent: "3D map" });
+  button.setAttribute("aria-label", `City: ${name}. Choose another`); button.setAttribute("aria-haspopup", "dialog");
+  const sheet = document.createElement("dialog"); sheet.setAttribute("aria-label", "Choose a city");
+  sheet.innerHTML = `<button class="x" aria-label="Close">×</button><h2>Walk a street in</h2>` + ORDER.map((n) => `<a href="/street/${n.toLowerCase()}/"${n === name ? ' aria-current="page"' : ""}><img alt="" loading="lazy" data-src="/img/${n.toLowerCase()}-centre.svg"><span><b>${n}</b><small data-city="${n}"></small></span>${n === name ? '<span class="on" aria-hidden="true">✓</span>' : ""}</a>`).join("");
+  t.querySelector("b").before(button, map); document.body.append(sheet);
+  let told = false;
+  button.onclick = () => {
+    sheet.showModal(); for (const i of sheet.querySelectorAll("img[data-src]")) { i.src = i.dataset.src; i.removeAttribute("data-src"); }
+    try { history.pushState({ sheet: 1 }, ""); } catch { /* a page from a file */ }
+    if (!told) { told = true; fetch("/data/maps.json").then((r) => r.json()).then((list) => { for (const c of list) { const el = sheet.querySelector(`[data-city="${c.name}"]`); if (el) el.textContent = c.country; } }).catch(() => {}); }
+  };
+  const back = () => { if (history.state?.sheet) history.back(); };
+  sheet.querySelector(".x").onclick = () => sheet.close(); sheet.onclick = (e) => { if (e.target === sheet) sheet.close(); }; sheet.onclose = back;
+  addEventListener("popstate", () => { if (sheet.open) sheet.close(); });
+})();
+</script>
 
 <script>
 (async () => {
@@ -93,7 +146,7 @@ function draw() {
   const r = Math.min(devicePixelRatio, 1.5), w = innerWidth * r | 0, h = innerHeight * r | 0, {e, z, x, d} = eye();
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   if (!busy && (!last || z[0] * last[0] + z[1] * last[1] + z[2] * last[2] < .9995 || Math.hypot(e[0] - last[3], e[1] - last[4], e[2] - last[5]) > .1)) { busy = true; last = [...z, ...e]; sorter.postMessage({z, e}); }
-  const f = .62 * Math.max(w, h); gl.viewport(0, 0, w, h); gl.clearColor(...M.sky, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  const f = .62 * Math.max(w, h); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   const hz = Math.round(h / 2 - f * Math.tan(pit));
   if (M.ground && hz > 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, Math.min(h, hz)); gl.clearColor(...M.ground, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); }
   gl.uniformMatrix3fv(U.R, false, [x[0], d[0], z[0], x[1], d[1], z[1], x[2], d[2], z[2]]); gl.uniform3fv(U.e, e); gl.uniform2f(U.F, f, f); gl.uniform2f(U.S, w, h);
@@ -130,9 +183,10 @@ for (const p of todo) {
     D[j] = q; D[j + 1] = s0[i] | s1[i] << 8 | s2[i] << 16; D[j + 2] = r0[i] | r1[i] << 8 | r2[i] << 16; D[j + 3] = (c0[i] | c1[i] << 8 | c2[i] << 16 | c3[i] << 24) >>> 0;
     X[i * 3] = box[b] + box[b + 3] * (q & 1023) / 1023; X[i * 3 + 1] = box[b + 1] + box[b + 4] * (q >> 10 & 1023) / 1023; X[i * 3 + 2] = box[b + 2] + box[b + 5] * (q >> 20 & 1023) / 1023;
   }
-  splats(p.from / W, n / W, D); boxes(p.from / W, n / W, box); sorter.postMessage({xyz: X, from: p.from}, [X.buffer]); last = null; dirty = true;
+  el("still")?.classList.add("gone"); splats(p.from / W, n / W, D); boxes(p.from / W, n / W, box); sorter.postMessage({xyz: X, from: p.from}, [X.buffer]); last = null; dirty = true;
   say(++done < todo.length ? `Loading the street, ${done} of ${todo.length}` : matchMedia("(hover: hover)").matches ? "Slide along the street; drag or use the arrow keys to look round." : "Slide along the street, drag to look round.");
 }
 window.ready = true;
+const told = () => el("say").classList.add("gone"); setTimeout(told, 6000); cv.addEventListener("pointerdown", told, {once: true});          // said once
 })();
 </script></html>

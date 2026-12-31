@@ -4,8 +4,14 @@ const row = document.getElementById("maps"), figure = document.querySelector("fi
 if (row && figure) {
   const fresh = document.importNode(figure, true), section = figure.closest("section"), head = section.querySelector("h2"), intro = section.querySelector("h2 + p");
   const first = { title: head.textContent, words: intro.innerHTML };
+  // the caption's first sentence stays in view, the rest is one press away
+  const fold = (of) => {
+    const cap = of.querySelector("figcaption"), html = cap?.innerHTML || "", at = html.indexOf("These are estimates, not certificates"), end = at < 0 ? 0 : html.indexOf(".", at) + 1;
+    if (end > 0 && html.slice(end).trim() && !cap.querySelector("details")) cap.innerHTML = `${html.slice(0, end)}<details><summary>About these estimates</summary><p>${html.slice(end)}</p></details>`;
+  };
   let now = figure, here = 0, towns = [], waiting = null;
-  const link = (town) => { const a = Object.assign(document.createElement("a"), { href: town.three, className: "in3d", textContent: `Open ${town.name} in 3D` }); if (town.megabytes) { const s = document.createElement("small"); s.textContent = ` (${town.megabytes} MB)`; a.append(s); } return a; };
+  fold(figure);
+  const link = (town) => { const a = Object.assign(document.createElement("a"), { href: town.three, className: "in3d", textContent: `Open ${town.name} in 3D` }); if (town.megabytes) { const s = document.createElement("small"); s.textContent = ` (about ${town.megabytes} MB)`; a.append(s); } return a; };
   const show = async (i) => {
     const town = towns[i], next = document.importNode(fresh, true), wrap = next.querySelector(".mapwrap"), canvas = next.querySelector("canvas");
     here = i;
@@ -21,6 +27,7 @@ if (row && figure) {
       next.querySelector("figcaption").innerHTML = town.caption;
       next.querySelector("[data-full]")?.remove();
     }
+    fold(next);
     if (town.three) next.querySelector(".olo-do").append(link(town));
     next.style.minHeight = now.offsetHeight + "px"; now.replaceWith(next); now = next;      // the page below must not jump while the new map loads
     (await import(row.dataset.code)).startMap({ embedded: true });
